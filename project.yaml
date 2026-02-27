@@ -10,3 +10,23 @@ actions:
     outputs:
       highly_sensitive:
         dataset: output/dataset.csv.gz
+
+  # Step 2: Descriptive analysis
+  descriptive_analysis:
+    run: r:latest analysis/descriptive_analysis.R
+    needs: [generate_dataset]
+    outputs:
+      moderately_sensitive:
+        table1: output/tables/table1_overall.csv
+        table1_period: output/tables/table1_by_period.csv
+        table_mortality: output/tables/table_mortality.csv
+        table_amr: output/tables/table_amr_codes.csv
+        table_covid: output/tables/table_covid_status.csv
+        fig_annual: output/figures/fig_cases_by_year.png
+        fig_monthly: output/figures/fig_cases_by_year_month.png
+        fig_age: output/figures/fig_age_distribution.png
+        fig_comorb: output/figures/fig_comorbidity_prevalence.png
+        fig_region: output/figures/fig_region_distribution.png
+        fig_ethnicity: output/figures/fig_ethnicity_distribution.png
+        fig_imd: output/figures/fig_imd_distribution.png
+        fig_mortality: output/figures/fig_mortality_by_period.png
