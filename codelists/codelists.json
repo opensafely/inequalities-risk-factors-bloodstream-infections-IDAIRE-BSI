@@ -311,6 +311,18 @@
       "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/learndis/v2.5/",
       "downloaded_at": "2026-02-27 09:21:47.089040Z",
       "sha": "dad8c8af1247ecdbe3b4cb6291ca9284edd27883"
+    },
+    "opensafely-covid-identification.csv": {
+      "id": "opensafely/covid-identification/7bbfd8eb",
+      "url": "https://www.opencodelists.org/codelist/opensafely/covid-identification/7bbfd8eb/",
+      "downloaded_at": "2026-02-27 11:01:54.092192Z",
+      "sha": "124db6929439379b7dacd55ba26ae4f2ed9370bc"
+    },
+    "opensafely-covid-19-identification-primary-care.csv": {
+      "id": "opensafely/covid-19-identification-primary-care/507a5797",
+      "url": "https://www.opencodelists.org/codelist/opensafely/covid-19-identification-primary-care/507a5797/",
+      "downloaded_at": "2026-02-27 11:01:54.201011Z",
+      "sha": "6fe9ce480caab486bbba9e6a6b4b8e5ae94c4ace"
     }
   }
 }

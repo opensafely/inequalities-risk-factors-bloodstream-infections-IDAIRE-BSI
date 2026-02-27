@@ -50,3 +50,8 @@ primis-covid19-vacc-uptake/bmi/v2.5
 primis-covid19-vacc-uptake/bmi_stage/v2.5
 primis-covid19-vacc-uptake/sev_obesity/v2.5
 primis-covid19-vacc-uptake/learndis/v2.5
+
+
+opensafely/covid-identification/7bbfd8eb
+opensafely/covid-19-identification-primary-care/507a5797
+

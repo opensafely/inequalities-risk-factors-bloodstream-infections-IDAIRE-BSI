@@ -15,12 +15,12 @@ from ehrql import codelist_from_csv
 # =====================================================================
 
 sepsis_icd10_codes = codelist_from_csv(
-    "codelists/user-BillyZhongUOM-codes_for_sepsis-00ab8f66.csv",
+    "codelists/user-BillyZhongUOM-codes_for_sepsis.csv",
     column="code",
 )
 
 amr_icd10_codes = codelist_from_csv(
-    "codelists/user-BillyZhongUOM-idaire-bsi-antimicrobial-resistance-icd10-16dad7e9.csv",
+    "codelists/user-BillyZhongUOM-idaire-bsi-antimicrobial-resistance-icd10.csv",
     column="code",
 )
 
@@ -29,24 +29,49 @@ amr_icd10_codes = codelist_from_csv(
 # DEMOGRAPHIC / INEQUALITY CODELISTS
 # =====================================================================
 
-ethnicity_codes = codelist_from_csv(
-    "codelists/opensafely-ethnicity-snomed-0removed-22911876.csv",
-    column="snomedcode",
+# Ethnicity — 6 broad groups (category_column=Grouping_6)
+ethnicity6_codes = codelist_from_csv(
+    "codelists/opensafely-ethnicity-snomed-0removed.csv",
+    column="code",
+    category_column="Grouping_6",
+)
+
+# Ethnicity — 16 detailed groups (category_column=Grouping_16)
+ethnicity16_codes = codelist_from_csv(
+    "codelists/opensafely-ethnicity-snomed-0removed.csv",
+    column="code",
     category_column="Grouping_16",
 )
 
 migration_codes = codelist_from_csv(
-    "codelists/opensafely-migration-status-4095ab22.csv",
+    "codelists/opensafely-migration-status.csv",
     column="code",
 )
 
 migration_codes_yamina = codelist_from_csv(
-    "codelists/user-YaminaB-migration-status-47586e6d.csv",
+    "codelists/user-YaminaB-migration-status.csv",
     column="code",
 )
 
 english_proficiency_codes = codelist_from_csv(
-    "codelists/user-ruthcostello-english-language-proficiency-5c8fc8d4.csv",
+    "codelists/user-ruthcostello-english-language-proficiency.csv",
+    column="code",
+)
+
+
+# =====================================================================
+# COVID-19 IDENTIFICATION CODELISTS
+# =====================================================================
+
+# COVID-19 identification — secondary care (ICD-10): U07.1, U07.2
+covid_icd10_codes = codelist_from_csv(
+    "codelists/opensafely-covid-identification.csv",
+    column="icd10_code",
+)
+
+# COVID-19 identification — primary care (SNOMED CT codes)
+covid_primary_care_codes = codelist_from_csv(
+    "codelists/opensafely-covid-19-identification-primary-care.csv",
     column="code",
 )
 
@@ -56,12 +81,12 @@ english_proficiency_codes = codelist_from_csv(
 # =====================================================================
 
 hypertension_codes = codelist_from_csv(
-    "codelists/nhsd-primary-care-domain-refsets-hyp_cod-20250627.csv",
+    "codelists/nhsd-primary-care-domain-refsets-hyp_cod.csv",
     column="code",
 )
 
 asthma_nhsd_codes = codelist_from_csv(
-    "codelists/nhsd-primary-care-domain-refsets-ast_cod-20250627.csv",
+    "codelists/nhsd-primary-care-domain-refsets-ast_cod.csv",
     column="code",
 )
 
@@ -71,82 +96,82 @@ asthma_nhsd_codes = codelist_from_csv(
 # =====================================================================
 
 copd_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_copd-11c97d7b.csv",
+    "codelists/bristol-multimorbidity_copd.csv",
     column="code",
 )
 
 alcohol_problems_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_alcoholproblems-625d5706.csv",
+    "codelists/bristol-multimorbidity_alcoholproblems.csv",
     column="code",
 )
 
 atrial_fibrillation_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_atrial-fibrillation-0f16bd85.csv",
+    "codelists/bristol-multimorbidity_atrial-fibrillation.csv",
     column="code",
 )
 
 cancer_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_cancer-7e1f8a31.csv",
+    "codelists/bristol-multimorbidity_cancer.csv",
     column="code",
 )
 
 ckd_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_chronic-kidney-disease-651016fc.csv",
+    "codelists/bristol-multimorbidity_chronic-kidney-disease.csv",
     column="code",
 )
 
 dementia_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_dementia-43e863e5.csv",
+    "codelists/bristol-multimorbidity_dementia.csv",
     column="code",
 )
 
 diabetes_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_diabetes-2ad8f0b0.csv",
+    "codelists/bristol-multimorbidity_diabetes.csv",
     column="code",
 )
 
 epilepsy_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_epilepsy-78ba0a45.csv",
+    "codelists/bristol-multimorbidity_epilepsy.csv",
     column="code",
 )
 
 heart_failure_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_heart-failure-4c00a3c7.csv",
+    "codelists/bristol-multimorbidity_heart-failure.csv",
     column="code",
 )
 
 ibs_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_irritable-bowel-syndrome-32f13092.csv",
+    "codelists/bristol-multimorbidity_irritable-bowel-syndrome.csv",
     column="code",
 )
 
 psychosis_bipolar_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_psychosisbipolar-disorder-19e1bd5d.csv",
+    "codelists/bristol-multimorbidity_psychosisbipolar-disorder.csv",
     column="code",
 )
 
 anxiety_depression_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_anxietydepression-67c2d6f2.csv",
+    "codelists/bristol-multimorbidity_anxietydepression.csv",
     column="code",
 )
 
 chd_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_coronary-heart-disease-6b200f80.csv",
+    "codelists/bristol-multimorbidity_coronary-heart-disease.csv",
     column="code",
 )
 
 stroke_tia_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_stroketransient-ischemic-attack-39012916.csv",
+    "codelists/bristol-multimorbidity_stroketransient-ischemic-attack.csv",
     column="code",
 )
 
 connective_tissue_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_connective-tissue-disorder-52109c4b.csv",
+    "codelists/bristol-multimorbidity_connective-tissue-disorder.csv",
     column="code",
 )
 
 hearing_loss_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_hearing-loss-6c165b67.csv",
+    "codelists/bristol-multimorbidity_hearing-loss.csv",
     column="code",
 )
 
@@ -157,154 +182,154 @@ hearing_loss_codes = codelist_from_csv(
 
 # --- Asthma ---
 astadm_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-astadm-6dee7f06.csv",
+    "codelists/primis-covid19-vacc-uptake-astadm.csv",
     column="code",
 )
 
 ast_primis_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-ast-10a3993c.csv",
+    "codelists/primis-covid19-vacc-uptake-ast.csv",
     column="code",
 )
 
 astrx_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-astrx-6f2f876e.csv",
+    "codelists/primis-covid19-vacc-uptake-astrx.csv",
     column="code",
 )
 
 astrxm1_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-astrxm1-3e825892.csv",
+    "codelists/primis-covid19-vacc-uptake-astrxm1.csv",
     column="code",
 )
 
 # --- Respiratory disease ---
 resp_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-resp_cov-44ae8c0d.csv",
+    "codelists/primis-covid19-vacc-uptake-resp_cov.csv",
     column="code",
 )
 
 # --- Chronic heart disease ---
 chd_primis_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-chd_cov-5791cbc7.csv",
+    "codelists/primis-covid19-vacc-uptake-chd_cov.csv",
     column="code",
 )
 
 # --- Chronic kidney disease ---
 ckd15_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-ckd15-09b0b232.csv",
+    "codelists/primis-covid19-vacc-uptake-ckd15.csv",
     column="code",
 )
 
 ckd35_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-ckd35-7980326d.csv",
+    "codelists/primis-covid19-vacc-uptake-ckd35.csv",
     column="code",
 )
 
 ckd_primis_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-ckd_cov-2a49d7a2.csv",
+    "codelists/primis-covid19-vacc-uptake-ckd_cov.csv",
     column="code",
 )
 
 # --- Chronic liver disease ---
 cld_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-cld-2386d8f6.csv",
+    "codelists/primis-covid19-vacc-uptake-cld.csv",
     column="code",
 )
 
 # --- Diabetes + Addison's ---
 diab_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-diab-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-diab.csv",
     column="code",
 )
 
 dmres_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-dmres-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-dmres.csv",
     column="code",
 )
 
 addis_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-addis_cod-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-addis_cod.csv",
     column="code",
 )
 
 gdiab_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-gdiab_cod-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-gdiab_cod.csv",
     column="code",
 )
 
 # --- Pregnancy ---
 preg_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-preg-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-preg.csv",
     column="code",
 )
 
 pregdel_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-pregdel-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-pregdel.csv",
     column="code",
 )
 
 # --- Severe mental illness ---
 smhres_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-smhres-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-smhres.csv",
     column="code",
 )
 
 sev_mental_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-sev_mental-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-sev_mental.csv",
     column="code",
 )
 
 # --- Chronic neurological disease ---
 cns_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-cns_cov-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-cns_cov.csv",
     column="code",
 )
 
 # --- Immunosuppression ---
 immdx_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-immdx_cov-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-immdx_cov.csv",
     column="code",
 )
 
 immrx_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-immrx-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-immrx.csv",
     column="code",
 )
 
 immunosuppression_admin_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-immunosuppression-admin-codes-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-immunosuppression-admin-codes.csv",
     column="code",
 )
 
 # --- Chemotherapy ---
 chemo_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-dxt_chemo_cod-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-dxt_chemo_cod.csv",
     column="code",
 )
 
 # --- Asplenia ---
 spln_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-spln_cov-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-spln_cov.csv",
     column="code",
 )
 
 # --- BMI / Severe obesity ---
 bmi_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-bmi-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-bmi.csv",
     column="code",
 )
 
 bmi_stage_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-bmi_stage-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-bmi_stage.csv",
     column="code",
 )
 
 sev_obesity_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-sev_obesity-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-sev_obesity.csv",
     column="code",
 )
 
 # --- Learning disability ---
 learndis_codes = codelist_from_csv(
-    "codelists/primis-covid19-vacc-uptake-learndis-v2.5.csv",
+    "codelists/primis-covid19-vacc-uptake-learndis.csv",
     column="code",
 )

@@ -11,7 +11,7 @@
 # Study period: 2017-01-01 to 2025-06-30
 ######################################################################
 
-from ehrql import create_dataset, case, when
+from ehrql import create_dataset, case, when, days, claim_permissions
 from ehrql.tables.tpp import (
     patients,
     practice_registrations,
@@ -25,10 +25,13 @@ import datetime
 from analysis.codelists import (
     sepsis_icd10_codes,
     amr_icd10_codes,
-    ethnicity_codes,
+    ethnicity6_codes,
+    ethnicity16_codes,
     migration_codes,
     migration_codes_yamina,
     english_proficiency_codes,
+    covid_icd10_codes,
+    covid_primary_care_codes,
 )
 
 # --- Import variable helpers ---
@@ -38,12 +41,18 @@ from analysis.variable_lib import (
     get_sex,
     get_imd_quintile,
     get_region,
-    get_ethnicity_6_groups,
+    get_ethnicity_combined_6,
+    get_ethnicity_combined_16,
     get_ethnicity_sus,
     has_migration_code,
     has_english_proficiency_code,
-    get_covid_positive_before,
-    get_first_covid_positive_date,
+    # COVID-19 — multi-source
+    get_covid_positive_sgss_before,
+    get_first_covid_positive_sgss_date,
+    get_covid_primary_care_before,
+    get_first_covid_primary_care_date,
+    get_covid_hospital_before,
+    get_first_covid_hospital_date,
 )
 
 # --- Import clinical risk group definitions ---
@@ -102,6 +111,8 @@ post_covid_start = datetime.date(2022, 1, 1)
 # =====================================================================
 # CREATE DATASET
 # =====================================================================
+claim_permissions("sgss_covid_all_tests")
+
 dataset = create_dataset()
 dataset.configure_dummy_data(population_size=1000)
 
@@ -161,7 +172,8 @@ dataset.age_band = get_age_band(index_date)
 dataset.sex = get_sex()
 dataset.imd_quintile = get_imd_quintile(index_date)
 dataset.region = get_region(index_date)
-dataset.ethnicity = get_ethnicity_6_groups(ethnicity_codes)
+dataset.ethnicity6 = get_ethnicity_combined_6(ethnicity6_codes, index_date)
+dataset.ethnicity16 = get_ethnicity_combined_16(ethnicity16_codes, index_date)
 dataset.ethnicity_sus = get_ethnicity_sus()
 
 
@@ -224,10 +236,33 @@ dataset.learning_disability = has_learning_disability(index_date)
 
 
 # =====================================================================
-# COVID-19 STATUS
+# COVID-19 STATUS — multi-source (SGSS + primary care + hospital)
 # =====================================================================
-dataset.covid_positive_before_bsi = get_covid_positive_before(index_date)
-dataset.first_covid_positive_date = get_first_covid_positive_date()
+
+# SGSS positive test
+dataset.covid_sgss_before_bsi = get_covid_positive_sgss_before(index_date)
+dataset.first_covid_sgss_date = get_first_covid_positive_sgss_date()
+
+# Primary care COVID (CTV3 codes)
+dataset.covid_primary_care_before_bsi = get_covid_primary_care_before(
+    covid_primary_care_codes, index_date
+)
+dataset.first_covid_primary_care_date = get_first_covid_primary_care_date(
+    covid_primary_care_codes
+)
+
+# Hospital COVID (ICD-10 codes in APCS)
+dataset.covid_hospital_before_bsi = get_covid_hospital_before(
+    covid_icd10_codes, index_date
+)
+dataset.first_covid_hospital_date = get_first_covid_hospital_date(covid_icd10_codes)
+
+# Combined: any COVID before BSI (any source)
+dataset.covid_any_before_bsi = (
+    dataset.covid_sgss_before_bsi
+    | dataset.covid_primary_care_before_bsi
+    | dataset.covid_hospital_before_bsi
+)
 
 
 # =====================================================================
@@ -244,12 +279,20 @@ dataset.index_month = index_date.month
 
 
 # =====================================================================
-# MORTALITY
+# MORTALITY — All-cause
 # =====================================================================
 dataset.date_of_death = patients.date_of_death
-dataset.ons_underlying_cause_of_death = ons_deaths.underlying_cause_of_death
+dataset.ons_date_of_death = ons_deaths.date
 
 dataset.death_within_30_days = patients.date_of_death.is_on_or_between(
     index_date,
-    index_date + datetime.timedelta(days=30),
+    index_date + days(30),
+)
+dataset.death_within_90_days = patients.date_of_death.is_on_or_between(
+    index_date,
+    index_date + days(90),
+)
+dataset.death_within_365_days = patients.date_of_death.is_on_or_between(
+    index_date,
+    index_date + days(365),
 )
