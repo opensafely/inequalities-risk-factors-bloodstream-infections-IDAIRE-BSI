@@ -37,7 +37,7 @@ dir.create("output/figures", showWarnings = FALSE, recursive = TRUE)
 
 # Read dataset
 df <- read_csv(
-  "output/dataset.csv",
+  "output/dataset.csv.gz",
   col_types = cols(.default = col_character())
 )
 
