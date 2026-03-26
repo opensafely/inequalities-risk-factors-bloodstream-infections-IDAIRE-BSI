@@ -46,7 +46,8 @@ df <- df %>%
   mutate(
     across(c(age, imd_quintile, multimorbidity_count, index_year, index_month),
            as.integer),
-    across(c(copd, alcohol_problems, atrial_fibrillation, cancer, ckd,
+    across(c(has_amr,
+             copd, alcohol_problems, atrial_fibrillation, cancer, ckd,
              dementia, diabetes, epilepsy, heart_failure, ibs,
              psychosis_bipolar, anxiety_depression, chd, stroke_tia,
              connective_tissue_disorder, hearing_loss,
@@ -61,8 +62,8 @@ df <- df %>%
              has_english_proficiency_code,
              death_within_30_days, death_within_90_days, death_within_365_days),
            ~ . == "True" | . == "TRUE" | . == "T"),
-    across(c(index_date, resistant_bsi_admission_date,
-             resistant_bsi_discharge_date,
+    across(c(index_date, sepsis_admission_date,
+             sepsis_discharge_date,
              date_of_death, ons_date_of_death,
              first_covid_sgss_date, first_covid_primary_care_date,
              first_covid_hospital_date),
@@ -70,10 +71,18 @@ df <- df %>%
   )
 
 cat("Dataset loaded:", nrow(df), "patients\n")
+cat("  All sepsis:", nrow(df), "\n")
+cat("  Resistant (has_amr):", sum(df$has_amr, na.rm = TRUE), "\n")
 
 
 # =====================================================================
 # DISCLOSURE CONTROL FUNCTIONS
+# OpenSAFELY SDC rules: https://docs.opensafely.org/outputs/sdc/
+#   - All counts rounded to nearest 5
+#   - Counts where original value is 1-7 redacted
+#   - True zeros (original = 0) preserved
+#   - Percentages calculated from rounded counts
+#   - Totals = sum of rounded individual values
 # =====================================================================
 
 round5 <- function(x) {
@@ -81,13 +90,21 @@ round5 <- function(x) {
   round(x / 5) * 5
 }
 
+# Apply SDC: round to 5, redact if original 1-7, preserve true zeros
+sdc_count <- function(n) {
+  rounded <- round5(n)
+  ifelse(n > 0 & n <= 7, NA_real_, rounded)
+}
+
 # Format a single count with percentage, applying rounding and redaction
 format_count_pct <- function(count, total) {
-  n_r <- round5(count)
-  total_r <- round5(total)
-  if (is.na(n_r) | n_r <= 5) {
+  # Redact if original count is 1-7 (OpenSAFELY threshold)
+  if (is.na(count) | (count > 0 & count <= 7)) {
     return("[REDACTED]")
   }
+  n_r <- round5(count)
+  total_r <- round5(total)
+  if (total_r == 0) return("[REDACTED]")
   pct <- round(100 * n_r / total_r, 1)
   paste0(n_r, " (", pct, "%)")
 }
@@ -284,18 +301,25 @@ cat("Generating mortality table...\n")
 mortality_tbl <- df %>%
   group_by(period) %>%
   summarise(
-    n = round5(n()),
-    deaths_30d = round5(sum(death_within_30_days, na.rm = TRUE)),
-    deaths_90d = round5(sum(death_within_90_days, na.rm = TRUE)),
-    deaths_365d = round5(sum(death_within_365_days, na.rm = TRUE)),
+    n_raw = n(),
+    deaths_30d_raw = sum(death_within_30_days, na.rm = TRUE),
+    deaths_90d_raw = sum(death_within_90_days, na.rm = TRUE),
+    deaths_365d_raw = sum(death_within_365_days, na.rm = TRUE),
     .groups = "drop"
   ) %>%
   mutate(
-    across(starts_with("deaths"), ~ ifelse(. <= 5, NA_real_, .)),
-    pct_30d = round(100 * deaths_30d / n, 1),
-    pct_90d = round(100 * deaths_90d / n, 1),
-    pct_365d = round(100 * deaths_365d / n, 1)
-  )
+    n = sdc_count(n_raw),
+    deaths_30d = sdc_count(deaths_30d_raw),
+    deaths_90d = sdc_count(deaths_90d_raw),
+    deaths_365d = sdc_count(deaths_365d_raw),
+    pct_30d = ifelse(!is.na(deaths_30d) & !is.na(n) & n > 0,
+                     round(100 * deaths_30d / n, 1), NA_real_),
+    pct_90d = ifelse(!is.na(deaths_90d) & !is.na(n) & n > 0,
+                     round(100 * deaths_90d / n, 1), NA_real_),
+    pct_365d = ifelse(!is.na(deaths_365d) & !is.na(n) & n > 0,
+                      round(100 * deaths_365d / n, 1), NA_real_)
+  ) %>%
+  select(-ends_with("_raw"))
 
 write_csv(mortality_tbl, "output/tables/table_mortality.csv")
 cat("  Saved table_mortality.csv\n")
@@ -308,12 +332,14 @@ cat("  Saved table_mortality.csv\n")
 cat("Generating AMR code table...\n")
 
 amr_tbl <- df %>%
-  count(resistant_bsi_primary_diagnosis) %>%
+  filter(has_amr) %>%
+  count(sepsis_primary_diagnosis) %>%
   mutate(
-    n = round5(n),
-    n = ifelse(n <= 5, NA_real_, n),
-    pct = round(100 * n / round5(total_n), 1)
+    n_raw = n,
+    n = sdc_count(n_raw),
+    pct = ifelse(!is.na(n), round(100 * n / round5(total_n), 1), NA_real_)
   ) %>%
+  select(-n_raw) %>%
   arrange(desc(n))
 
 write_csv(amr_tbl, "output/tables/table_amr_codes.csv")
@@ -329,14 +355,21 @@ cat("Generating COVID status table...\n")
 covid_tbl <- df %>%
   group_by(period) %>%
   summarise(
-    n = round5(n()),
-    covid_any = round5(sum(covid_any_before_bsi, na.rm = TRUE)),
-    covid_sgss = round5(sum(covid_sgss_before_bsi, na.rm = TRUE)),
-    covid_gp = round5(sum(covid_primary_care_before_bsi, na.rm = TRUE)),
-    covid_hosp = round5(sum(covid_hospital_before_bsi, na.rm = TRUE)),
+    n_raw = n(),
+    covid_any_raw = sum(covid_any_before_bsi, na.rm = TRUE),
+    covid_sgss_raw = sum(covid_sgss_before_bsi, na.rm = TRUE),
+    covid_gp_raw = sum(covid_primary_care_before_bsi, na.rm = TRUE),
+    covid_hosp_raw = sum(covid_hospital_before_bsi, na.rm = TRUE),
     .groups = "drop"
   ) %>%
-  mutate(across(starts_with("covid"), ~ ifelse(. <= 5, NA_real_, .)))
+  mutate(
+    n = sdc_count(n_raw),
+    covid_any = sdc_count(covid_any_raw),
+    covid_sgss = sdc_count(covid_sgss_raw),
+    covid_gp = sdc_count(covid_gp_raw),
+    covid_hosp = sdc_count(covid_hosp_raw)
+  ) %>%
+  select(-ends_with("_raw"))
 
 write_csv(covid_tbl, "output/tables/table_covid_status.csv")
 cat("  Saved table_covid_status.csv\n")

@@ -8,7 +8,18 @@ actions:
       highly_sensitive:
         dataset: output/dataset.csv.gz
 
-  # Step 2: Descriptive analysis
+  # Step 2a: Sepsis trend analysis (monthly counts, resistant %)
+  sepsis_trend_analysis:
+    run: r:v2 analysis/sepsis_trend_analysis.R
+    needs: [generate_dataset]
+    outputs:
+      moderately_sensitive:
+        table_monthly: output/tables/table_sepsis_monthly.csv
+        table_annual: output/tables/table_sepsis_annual.csv
+        fig_monthly_trend: output/figures/fig_sepsis_monthly_trend.png
+        fig_annual_trend: output/figures/fig_sepsis_annual_trend.png
+
+  # Step 2b: Descriptive analysis
   descriptive_analysis:
     run: r:v2 analysis/descriptive_analysis.R
     needs: [generate_dataset]

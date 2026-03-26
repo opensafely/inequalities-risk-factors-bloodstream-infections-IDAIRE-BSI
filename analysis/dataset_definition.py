@@ -4,9 +4,13 @@
 # Identifying and Addressing Inequalities and Risk factors for
 # Resistant Bloodstream Infections in England
 #
-# Case identification: Hospital spells with BOTH a sepsis/BSI ICD-10
-# code AND an antimicrobial resistance ICD-10 code (U82/U83) in
-# all_diagnoses.
+# Population: All patients with a sepsis/BSI ICD-10 code in APCS
+# during the study period.
+#
+# has_amr flag: TRUE if the first sepsis episode also contains an
+# antimicrobial resistance ICD-10 code (U82/U83) in all_diagnoses.
+#
+# Index date: admission date of the first sepsis episode.
 #
 # Study period: 2017-01-01 to 2025-06-30
 ######################################################################
@@ -118,27 +122,30 @@ dataset.configure_dummy_data(population_size=1000)
 
 
 # =====================================================================
-# CASE IDENTIFICATION: Resistant BSI in hospital
+# CASE IDENTIFICATION: Sepsis in hospital
 # =====================================================================
-# A hospital spell has resistant BSI if all_diagnoses contains BOTH
-# a sepsis/BSI code AND an antimicrobial resistance code (U82/U83).
+# All hospital episodes with a sepsis/BSI ICD-10 code in all_diagnoses.
+# A subset of these also carry an AMR code (U82/U83) = resistant BSI.
 
-hospital_resistant_bsi = (
+hospital_sepsis = (
     apcs.where(apcs.admission_date.is_on_or_between(study_start_date, study_end_date))
     .where(apcs.all_diagnoses.contains_any_of(sepsis_icd10_codes))
-    .where(apcs.all_diagnoses.contains_any_of(amr_icd10_codes))
 )
 
-has_hospital_resistant_bsi = hospital_resistant_bsi.exists_for_patient()
+has_hospital_sepsis = hospital_sepsis.exists_for_patient()
 
-first_resistant_bsi = (
-    hospital_resistant_bsi
+# First sepsis episode per patient
+first_sepsis = (
+    hospital_sepsis
     .sort_by(apcs.admission_date)
     .first_for_patient()
 )
 
-# Index date = admission date of first resistant BSI spell
-index_date = first_resistant_bsi.admission_date
+# Index date = admission date of first sepsis episode
+index_date = first_sepsis.admission_date
+
+# AMR flag: does the first sepsis episode also contain a resistance code?
+has_amr = first_sepsis.all_diagnoses.contains_any_of(amr_icd10_codes)
 
 
 # =====================================================================
@@ -147,7 +154,7 @@ index_date = first_resistant_bsi.admission_date
 registered = practice_registrations.for_patient_on(study_start_date).exists_for_patient()
 
 dataset.define_population(
-    has_hospital_resistant_bsi
+    has_hospital_sepsis
     & registered
     & patients.date_of_birth.is_on_or_before(study_end_date)
     & (patients.date_of_death.is_after(study_start_date) | patients.date_of_death.is_null())
@@ -158,10 +165,11 @@ dataset.define_population(
 # OUTCOME / CASE VARIABLES
 # =====================================================================
 dataset.index_date = index_date
-dataset.resistant_bsi_admission_date = first_resistant_bsi.admission_date
-dataset.resistant_bsi_discharge_date = first_resistant_bsi.discharge_date
-dataset.resistant_bsi_primary_diagnosis = first_resistant_bsi.primary_diagnosis
-dataset.resistant_bsi_discharge_destination = first_resistant_bsi.discharge_destination
+dataset.has_amr = has_amr
+dataset.sepsis_primary_diagnosis = first_sepsis.primary_diagnosis
+dataset.sepsis_admission_date = first_sepsis.admission_date
+dataset.sepsis_discharge_date = first_sepsis.discharge_date
+dataset.sepsis_discharge_destination = first_sepsis.discharge_destination
 
 
 # =====================================================================
