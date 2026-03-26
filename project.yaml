@@ -4,7 +4,6 @@ actions:
   generate_dataset:
     run: ehrql:v1 generate-dataset analysis/dataset_definition.py
          --output output/dataset.csv.gz
-         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset.csv.gz
