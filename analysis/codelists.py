@@ -15,7 +15,7 @@ from ehrql import codelist_from_csv
 # =====================================================================
 
 sepsis_icd10_codes = codelist_from_csv(
-    "codelists/user-BillyZhongUOM-codes_for_sepsis.csv",
+    "codelists/user-BillyZhongUOM-bloodstream_infection_icd10.csv",
     column="code",
 )
 
