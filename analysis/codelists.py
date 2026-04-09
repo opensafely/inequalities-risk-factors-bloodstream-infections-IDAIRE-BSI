@@ -333,3 +333,13 @@ learndis_codes = codelist_from_csv(
     "codelists/primis-covid19-vacc-uptake-learndis.csv",
     column="code",
 )
+
+
+# =====================================================================
+# ANTIBIOTIC PRESCRIBING CODELIST (DMD)
+# =====================================================================
+
+antibiotic_codes = codelist_from_csv(
+    "codelists/user-BillyZhongUOM-antibiotic_prescribing_dmd_v2026.csv",
+    column="code",
+)

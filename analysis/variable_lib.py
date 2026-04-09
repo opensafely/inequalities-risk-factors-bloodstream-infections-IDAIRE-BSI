@@ -14,6 +14,7 @@ from ehrql.tables.tpp import (
     ethnicity_from_sus,
     sgss_covid_all_tests,
     apcs,
+    medications,
 )
 
 
@@ -53,17 +54,12 @@ def get_imd(date):
 
 
 def get_imd_quintile(date):
-    """Return IMD quintile (1=most deprived, 5=least deprived)."""
-    imd = addresses.for_patient_on(date).imd_rounded
-    max_imd = 32844
-    return case(
-        when((imd >= 0) & (imd < int(max_imd * 1 / 5))).then("1 (most deprived)"),
-        when(imd < int(max_imd * 2 / 5)).then("2"),
-        when(imd < int(max_imd * 3 / 5)).then("3"),
-        when(imd < int(max_imd * 4 / 5)).then("4"),
-        when(imd >= int(max_imd * 4 / 5)).then("5 (least deprived)"),
-        otherwise="unknown",
-    )
+    """
+    Return IMD quintile using the built-in ehrQL property.
+    Returns: "1 (most deprived)", "2", "3", "4", "5 (least deprived)", or "unknown".
+    See: https://docs.opensafely.org/ehrql/reference/schemas/tpp/
+    """
+    return addresses.for_patient_on(date).imd_quintile
 
 
 def get_region(date):
@@ -310,4 +306,102 @@ def get_first_covid_hospital_date(covid_icd10_codelist):
         .sort_by(apcs.admission_date)
         .first_for_patient()
         .admission_date
+    )
+
+
+# =====================================================================
+# COVID-19 — 6-WEEK WINDOW AROUND INDEX DATE
+# =====================================================================
+
+def get_covid_within_6w(covid_primary_care_codelist, index_date):
+    """
+    Return True if the patient had any COVID-19 positive result
+    (SGSS or primary care) within +/- 6 weeks of the index date.
+    """
+    from ehrql import days
+
+    sgss_6w = (
+        sgss_covid_all_tests.where(sgss_covid_all_tests.is_positive)
+        .where(
+            sgss_covid_all_tests.specimen_taken_date.is_on_or_between(
+                index_date - days(42),
+                index_date + days(42),
+            )
+        )
+        .exists_for_patient()
+    )
+
+    gp_6w = (
+        clinical_events.where(
+            clinical_events.snomedct_code.is_in(covid_primary_care_codelist)
+        )
+        .where(
+            clinical_events.date.is_on_or_between(
+                index_date - days(42),
+                index_date + days(42),
+            )
+        )
+        .exists_for_patient()
+    )
+
+    return sgss_6w | gp_6w
+
+
+# =====================================================================
+# ANTIBIOTIC PRESCRIBING VARIABLES
+# =====================================================================
+
+def has_antibiotic_past_month(antibiotic_codelist, index_date):
+    """
+    Return True if the patient had any antibiotic prescription in
+    the 1 month before the index date (index_date - 1 month to index_date).
+    """
+    from ehrql import months
+    return (
+        medications.where(
+            medications.dmd_code.is_in(antibiotic_codelist)
+        )
+        .where(
+            medications.date.is_on_or_between(
+                index_date - months(1),
+                index_date,
+            )
+        )
+        .exists_for_patient()
+    )
+
+
+def get_antibiotic_count_past_year(antibiotic_codelist, index_date):
+    """
+    Count antibiotic prescriptions in the year BEFORE the recent month,
+    i.e. from (index_date - 1 month - 1 year) to (index_date - 1 month).
+    This avoids double-counting with the 1-month window.
+    """
+    from ehrql import months, years
+    return (
+        medications.where(
+            medications.dmd_code.is_in(antibiotic_codelist)
+        )
+        .where(
+            medications.date.is_on_or_between(
+                index_date - months(1) - years(1),
+                index_date - months(1),
+            )
+        )
+        .count_for_patient()
+    )
+
+
+def get_antibiotic_category_past_year(antibiotic_codelist, index_date):
+    """
+    Categorise the number of antibiotic prescriptions in the year
+    before the recent month into: "0", "1", "2-3", "4+".
+    """
+    count = get_antibiotic_count_past_year(antibiotic_codelist, index_date)
+    return case(
+        when(count == 0).then("0"),
+        when(count == 1).then("1"),
+        when((count >= 2) & (count <= 3)).then("2-3"),
+        when(count >= 4).then("4+"),
+        otherwise="0",
     )

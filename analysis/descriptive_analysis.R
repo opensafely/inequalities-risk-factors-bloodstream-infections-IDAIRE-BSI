@@ -44,8 +44,9 @@ df <- read_csv(
 # Convert types
 df <- df %>%
   mutate(
-    across(c(age, imd_quintile, multimorbidity_count, index_year, index_month),
+    across(c(age, multimorbidity_count, index_year, index_month),
            as.integer),
+    # imd_quintile kept as character: values are "1 (most deprived)", "2", ..., "5 (least deprived)", "unknown"
     across(c(has_amr,
              copd, alcohol_problems, atrial_fibrillation, cancer, ckd,
              dementia, diabetes, epilepsy, heart_failure, ibs,
@@ -58,6 +59,7 @@ df <- df %>%
              chemotherapy, asplenia, severe_obesity, learning_disability,
              covid_sgss_before_bsi, covid_primary_care_before_bsi,
              covid_hospital_before_bsi, covid_any_before_bsi,
+             covid_6w,
              has_migration_code, has_migration_code_yamina,
              has_english_proficiency_code,
              death_within_30_days, death_within_90_days, death_within_365_days),
@@ -210,6 +212,7 @@ binary_vars <- tribble(
   "covid_sgss_before_bsi",       "SGSS positive test before BSI",
   "covid_primary_care_before_bsi","COVID primary care code before BSI",
   "covid_hospital_before_bsi",   "COVID hospital code before BSI",
+  "covid_6w",                    "COVID-19 within 6 weeks of BSI",
   "death_within_30_days",        "30-day mortality",
   "death_within_90_days",        "90-day mortality",
   "death_within_365_days",       "365-day mortality",
@@ -277,7 +280,7 @@ table1_by_period <- df %>%
     # Key binary outcomes
     key_binary <- c("hypertension", "diabetes", "ckd", "copd",
                     "heart_failure", "cancer", "dementia",
-                    "covid_any_before_bsi",
+                    "covid_any_before_bsi", "covid_6w",
                     "death_within_30_days", "death_within_90_days")
 
     bin_rows <- map_dfr(key_binary, function(v) {
@@ -542,15 +545,19 @@ ggsave("output/figures/fig_ethnicity_distribution.png", p6,
 
 # --- Figure 7: IMD quintile distribution ---
 imd_data <- df %>%
-  filter(!is.na(imd_quintile)) %>%
+  filter(!is.na(imd_quintile) & imd_quintile != "unknown") %>%
   count(imd_quintile) %>%
-  mutate(n = round5(n))
+  mutate(
+    n = round5(n),
+    imd_quintile = factor(imd_quintile,
+                          levels = c("1 (most deprived)", "2", "3", "4", "5 (least deprived)"))
+  )
 
-p7 <- ggplot(imd_data, aes(x = factor(imd_quintile), y = n)) +
+p7 <- ggplot(imd_data, aes(x = imd_quintile, y = n)) +
   geom_col(fill = "#c7e9b4") +
   labs(
-    title = "Resistant BSI Cases by IMD Quintile",
-    subtitle = "1 = most deprived, 5 = least deprived",
+    title = "BSI Cases by IMD Quintile",
+    subtitle = "Index of Multiple Deprivation (1 = most deprived)",
     x = "IMD Quintile", y = "Number of cases (rounded)"
   ) +
   theme_idaire

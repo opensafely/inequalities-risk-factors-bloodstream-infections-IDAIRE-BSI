@@ -15,7 +15,7 @@
 # Study period: 2017-01-01 to 2025-06-30
 ######################################################################
 
-from ehrql import create_dataset, case, when, days, claim_permissions
+from ehrql import create_dataset, case, when, days, years, claim_permissions
 from ehrql.tables.tpp import (
     patients,
     practice_registrations,
@@ -36,6 +36,7 @@ from analysis.codelists import (
     english_proficiency_codes,
     covid_icd10_codes,
     covid_primary_care_codes,
+    antibiotic_codes,
 )
 
 # --- Import variable helpers ---
@@ -57,6 +58,11 @@ from analysis.variable_lib import (
     get_first_covid_primary_care_date,
     get_covid_hospital_before,
     get_first_covid_hospital_date,
+    # COVID-19 — 6-week window
+    get_covid_within_6w,
+    # Antibiotic prescribing
+    has_antibiotic_past_month,
+    get_antibiotic_category_past_year,
 )
 
 # --- Import clinical risk group definitions ---
@@ -104,7 +110,7 @@ from analysis.clinical_risk_grps import (
 # STUDY DATES
 # =====================================================================
 study_start_date = datetime.date(2017, 1, 1)
-study_end_date = datetime.date(2025, 6, 30)
+study_end_date = datetime.date(2025, 12, 31)
 
 pre_covid_end = datetime.date(2020, 2, 29)
 covid_start = datetime.date(2020, 3, 1)
@@ -151,11 +157,27 @@ has_amr = first_sepsis.all_diagnoses.contains_any_of(amr_icd10_codes)
 # =====================================================================
 # POPULATION
 # =====================================================================
-registered = practice_registrations.for_patient_on(study_start_date).exists_for_patient()
+# Require registration at a TPP practice for at least 1 year before
+# the index date (first BSI admission), ensuring sufficient primary
+# care data for covariate ascertainment.
+registered_at_index = practice_registrations.for_patient_on(
+    index_date
+).exists_for_patient()
+
+has_1yr_registration = (
+    practice_registrations.where(
+        practice_registrations.start_date.is_on_or_before(index_date - years(1))
+    )
+    .except_where(
+        practice_registrations.end_date.is_on_or_before(index_date)
+    )
+    .exists_for_patient()
+)
 
 dataset.define_population(
     has_hospital_sepsis
-    & registered
+    & registered_at_index
+    & has_1yr_registration
     & patients.date_of_birth.is_on_or_before(study_end_date)
     & (patients.date_of_death.is_after(study_start_date) | patients.date_of_death.is_null())
 )
@@ -270,6 +292,23 @@ dataset.covid_any_before_bsi = (
     dataset.covid_sgss_before_bsi
     | dataset.covid_primary_care_before_bsi
     | dataset.covid_hospital_before_bsi
+)
+
+# COVID within +/- 6 weeks of index date (SGSS or primary care)
+dataset.covid_6w = get_covid_within_6w(covid_primary_care_codes, index_date)
+
+
+# =====================================================================
+# ANTIBIOTIC PRESCRIBING
+# =====================================================================
+
+# Any antibiotic in the 1 month before index date
+dataset.abx_past_month = has_antibiotic_past_month(antibiotic_codes, index_date)
+
+# Number of prescriptions from (index - 13 months) to (index - 1 month),
+# categorised as "0", "1", "2-3", "4+"
+dataset.abx_past_year_cat = get_antibiotic_category_past_year(
+    antibiotic_codes, index_date
 )
 
 
