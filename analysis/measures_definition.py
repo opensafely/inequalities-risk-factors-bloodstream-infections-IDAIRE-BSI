@@ -33,7 +33,8 @@ measures = Measures()
 measures.configure_dummy_data(population_size=5000)
 
 start_date = datetime.date(2017, 1, 1)
-end_date = datetime.date(2025, 12, 1)
+# 9 years × 12 months = 108 monthly intervals (Jan 2017 – Dec 2025)
+n_intervals = 108
 
 # --- Denominator: registered >= 1yr, alive ---
 registered_1yr = (
@@ -109,7 +110,7 @@ sex = patients.sex
 # DEFINE MEASURES
 # =====================================================================
 
-intervals = months(1).starting_on(start_date).ending_on(end_date)
+intervals = months(n_intervals).starting_on(start_date)
 
 # Overall BSI rate
 measures.define_measure(
