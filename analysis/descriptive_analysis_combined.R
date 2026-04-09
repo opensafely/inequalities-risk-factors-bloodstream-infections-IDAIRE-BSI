@@ -57,7 +57,7 @@ df <- df %>%
   )
 
 cat("Dataset loaded:", nrow(df), "patients\n")
-cat("  All sepsis:", nrow(df), "\n")
+cat("  All BSI:", nrow(df), "\n")
 cat("  Resistant (has_amr):", sum(df$has_amr, na.rm = TRUE), "\n")
 
 
@@ -401,7 +401,8 @@ cat("Generating figures...\n")
 
 annual <- df %>%
   count(index_year) %>%
-  mutate(n = round5(n))
+  mutate(n = sdc_count(n)) %>%
+  filter(!is.na(n))
 
 p1 <- ggplot(annual, aes(x = index_year, y = n)) +
   geom_col(fill = "#2c7fb8", width = 0.7) +
@@ -423,7 +424,8 @@ monthly <- df %>%
   mutate(year_month = as.Date(paste0(index_year, "-",
                                       sprintf("%02d", index_month), "-01"))) %>%
   count(year_month) %>%
-  mutate(n = round5(n))
+  mutate(n = sdc_count(n)) %>%
+  filter(!is.na(n))
 
 p2 <- ggplot(monthly, aes(x = year_month, y = n)) +
   geom_line(colour = "#2c7fb8", linewidth = 0.8) +
@@ -525,7 +527,7 @@ ggsave("output/figures_combined/fig_comorbidity_prevalence.png", p4,
 region_data <- df %>%
   count(region) %>%
   mutate(
-    n = round5(n),
+    n = sdc_count(n),
     region = fct_reorder(region, n)
   )
 
@@ -547,7 +549,7 @@ eth_data <- df %>%
   filter(!is.na(ethnicity6) & ethnicity6 != "Missing") %>%
   count(ethnicity6) %>%
   mutate(
-    n = round5(n),
+    n = sdc_count(n),
     ethnicity6 = fct_reorder(ethnicity6, n)
   )
 
@@ -569,7 +571,7 @@ imd_data <- df %>%
   filter(!is.na(imd_quintile) & imd_quintile != "unknown") %>%
   count(imd_quintile) %>%
   mutate(
-    n = round5(n),
+    n = sdc_count(n),
     imd_quintile = factor(imd_quintile,
                           levels = c("1 (most deprived)", "2", "3", "4", "5 (least deprived)"))
   )
@@ -653,7 +655,8 @@ cat("  Saved table_bsi_source.csv\n")
 # --- Figure: Cases by year and source ---
 annual_source <- df %>%
   count(index_year, bsi_source) %>%
-  mutate(n = round5(n))
+  mutate(n = sdc_count(n)) %>%
+  filter(!is.na(n))
 
 p_source <- ggplot(annual_source, aes(x = as.integer(index_year), y = n, fill = bsi_source)) +
   geom_col(position = "stack") +

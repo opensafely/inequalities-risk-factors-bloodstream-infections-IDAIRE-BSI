@@ -157,13 +157,18 @@ first_primary_care_bsi = (
 
 first_primary_care_bsi_date = first_primary_care_bsi.date
 
-# AMR in primary care: any AMR SNOMED code on or before the earliest BSI date
+# AMR in primary care: AMR SNOMED code within 14 days of the first
+# primary care BSI event (covers blood culture turnaround ~3-5 days
+# + GP coding delay ~1-14 days; sensitivity analysis at 7d/30d).
 primary_care_amr = (
     clinical_events.where(
         clinical_events.snomedct_code.is_in(amr_snomed_codes)
     )
     .where(
-        clinical_events.date.is_on_or_between(study_start_date, study_end_date)
+        clinical_events.date.is_on_or_between(
+            first_primary_care_bsi_date - days(14),
+            first_primary_care_bsi_date + days(14),
+        )
     )
     .exists_for_patient()
 )
@@ -174,8 +179,8 @@ primary_care_amr = (
 # =====================================================================
 index_date = minimum_of(first_hospital_bsi_date, first_primary_care_bsi_date)
 
-# Combined AMR flag: AMR from whichever source provided the index event,
-# OR AMR from any source if both exist
+# Combined AMR flag: hospital AMR (from same spell) OR primary care AMR
+# (within 30 days of BSI event)
 has_amr = hospital_amr | primary_care_amr
 
 # BSI source classification

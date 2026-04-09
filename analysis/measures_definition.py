@@ -8,7 +8,7 @@
 #              alive, aged 0-110.
 # Numerator:   patients with a BSI admission during the INTERVAL.
 #
-# Grouped by: IMD quintile, ethnicity, region, age band.
+# Grouped by: IMD quintile, region, age band, sex.
 #
 # Study period: Jan 2017 to Dec 2025 (monthly intervals).
 ######################################################################

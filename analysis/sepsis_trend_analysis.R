@@ -1,9 +1,9 @@
 ######################################################################
-# IDAIRE-BSI Study — Sepsis Monthly Trend Analysis
+# IDAIRE-BSI Study — BSI Monthly Trend Analysis
 #
 # Produces:
 #   Tables:
-#     - table_sepsis_monthly.csv    (Monthly sepsis & resistant counts)
+#     - table_sepsis_monthly.csv    (Monthly BSI & resistant BSI counts)
 #     - table_sepsis_annual.csv     (Annual summary)
 #
 #   Figures:
@@ -30,7 +30,7 @@ library(tidyverse)
 dir.create("output/tables", showWarnings = FALSE, recursive = TRUE)
 dir.create("output/figures", showWarnings = FALSE, recursive = TRUE)
 
-# Read main dataset (all sepsis patients with has_amr flag)
+# Read main dataset (all BSI patients with has_amr flag)
 df <- read_csv(
   "output/dataset.csv.gz",
   col_types = cols(.default = col_character())
@@ -45,7 +45,7 @@ df <- df %>%
     has_amr = has_amr == "True" | has_amr == "TRUE" | has_amr == "T"
   )
 
-cat("Sepsis trend dataset loaded:", nrow(df), "patients\n")
+cat("BSI trend dataset loaded:", nrow(df), "patients\n")
 cat("  With AMR:", sum(df$has_amr, na.rm = TRUE), "patients\n")
 
 
@@ -132,7 +132,7 @@ monthly_table <- bind_rows(monthly_sdc, total_row)
 write_csv(monthly_table, "output/tables/table_sepsis_monthly.csv")
 cat("  Saved table_sepsis_monthly.csv\n")
 cat("  Months with data:", nrow(monthly_sdc), "\n")
-cat("  Months redacted (sepsis):",
+cat("  Months redacted (BSI):",
     sum(is.na(monthly_sdc$n_sepsis)), "\n")
 cat("  Months redacted (resistant):",
     sum(is.na(monthly_sdc$n_resistant)), "\n")
@@ -200,9 +200,9 @@ cat("Generating monthly trend figure...\n")
 plot_monthly <- monthly_sdc %>%
   filter(!is.na(n_sepsis))
 
-# Panel A: Monthly counts (sepsis total + resistant)
+# Panel A: Monthly counts (all BSI + resistant BSI)
 p_counts <- plot_monthly %>%
-  select(year_month, `All sepsis` = n_sepsis, `Resistant` = n_resistant) %>%
+  select(year_month, `All BSI` = n_sepsis, `Resistant BSI` = n_resistant) %>%
   pivot_longer(-year_month, names_to = "type", values_to = "count") %>%
   ggplot(aes(x = year_month, y = count, colour = type)) +
   geom_line(linewidth = 0.7) +
@@ -215,11 +215,11 @@ p_counts <- plot_monthly %>%
   annotate("text", x = as.Date("2021-01-01"),
            y = max(plot_monthly$n_sepsis, na.rm = TRUE) * 0.95,
            label = "COVID period", size = 3, colour = "red", alpha = 0.6) +
-  scale_colour_manual(values = c("All sepsis" = "#2c7fb8",
-                                  "Resistant" = "#d95f02")) +
+  scale_colour_manual(values = c("All BSI" = "#2c7fb8",
+                                  "Resistant BSI" = "#d95f02")) +
   scale_x_date(date_breaks = "6 months", date_labels = "%b\n%Y") +
   labs(
-    title = "A) Monthly Sepsis and Resistant BSI Cases",
+    title = "A) Monthly BSI and Resistant BSI Cases",
     subtitle = "Counts rounded to nearest 5; months with counts 1-7 redacted",
     x = NULL, y = "Number of patients (rounded)",
     colour = NULL
@@ -243,7 +243,7 @@ p_pct <- plot_monthly %>%
   scale_x_date(date_breaks = "6 months", date_labels = "%b\n%Y") +
   scale_y_continuous(limits = c(0, NA)) +
   labs(
-    title = "B) Proportion of Sepsis Cases with Antimicrobial Resistance",
+    title = "B) Proportion of BSI Cases with Antimicrobial Resistance",
     subtitle = "Percentage calculated from rounded counts; redacted months excluded",
     x = "Month", y = "Resistant BSI (%)",
   ) +
@@ -254,7 +254,7 @@ p_pct <- plot_monthly %>%
 library(patchwork)
 p_combined <- p_counts / p_pct +
   plot_annotation(
-    title = "Monthly Trends in Sepsis and Antimicrobial-Resistant BSI",
+    title = "Monthly Trends in BSI and Antimicrobial-Resistant BSI",
     subtitle = "IDAIRE-BSI Study, 2017-2025 | OpenSAFELY TPP",
     theme = theme(
       plot.title = element_text(face = "bold", size = 16),
@@ -293,7 +293,7 @@ p_annual <- plot_annual %>%
                                 "Resistant" = "#d95f02")) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
   labs(
-    title = "Annual Sepsis Cases: Total and Antimicrobial-Resistant",
+    title = "Annual BSI Cases: Total and Antimicrobial-Resistant",
     subtitle = "Stacked bars; labels show total (% resistant) | Counts rounded to nearest 5",
     x = "Year", y = "Number of patients (rounded)",
     fill = NULL
@@ -305,4 +305,4 @@ ggsave("output/figures/fig_sepsis_annual_trend.png", p_annual,
 cat("  Saved fig_sepsis_annual_trend.png\n")
 
 
-cat("\n=== Sepsis trend analysis complete ===\n")
+cat("\n=== BSI trend analysis complete ===\n")
