@@ -15,7 +15,7 @@
 # Study period: 2017-01-01 to 2025-12-31
 ######################################################################
 
-from ehrql import create_dataset, case, when, days, years, claim_permissions
+from ehrql import create_dataset, case, when, days, years
 from ehrql.tables.tpp import (
     patients,
     practice_registrations,
@@ -102,8 +102,6 @@ post_covid_start = datetime.date(2022, 1, 1)
 # =====================================================================
 # CREATE DATASET
 # =====================================================================
-claim_permissions("sgss_covid_all_tests")
-
 dataset = create_dataset()
 dataset.configure_dummy_data(population_size=5000)
 

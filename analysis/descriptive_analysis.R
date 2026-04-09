@@ -252,6 +252,8 @@ mm_band_tbl <- summarise_categorical(df, "multimorbidity_band", "Multimorbidity 
 
 # Antibiotic use in past year (categorical)
 abx_year_tbl <- summarise_categorical(df, "abx_prior_year_cat", "Antibiotics in prior year")
+abx_classes_6w_tbl <- summarise_categorical(df, "abx_classes_6w", "Antibiotic classes in past 6 weeks")
+abx_classes_yr_tbl <- summarise_categorical(df, "abx_classes_prior_year", "Antibiotic classes in prior year")
 
 # Combine Table 1
 table1 <- bind_rows(
@@ -269,7 +271,9 @@ table1 <- bind_rows(
   mm_summary,
   mm_band_tbl,
   binary_tbl,
-  abx_year_tbl
+  abx_year_tbl,
+  abx_classes_6w_tbl,
+  abx_classes_yr_tbl
 )
 
 write_csv(table1, "output/tables/table1_overall.csv")

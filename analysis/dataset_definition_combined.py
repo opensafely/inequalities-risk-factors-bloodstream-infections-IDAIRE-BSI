@@ -180,7 +180,7 @@ primary_care_amr = (
 index_date = minimum_of(first_hospital_bsi_date, first_primary_care_bsi_date)
 
 # Combined AMR flag: hospital AMR (from same spell) OR primary care AMR
-# (within 30 days of BSI event)
+# (within +/- 14 days of primary care BSI event)
 has_amr = hospital_amr | primary_care_amr
 
 # BSI source classification
