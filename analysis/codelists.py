@@ -366,7 +366,7 @@ ABX_CLASS_NAMES = [
 
 abx_class_codelists = {
     cls: codelist_from_csv(
-        f"codelists/user-BillyZhongUOM-abx_{cls}.csv",
+        f"codelists/local/user-BillyZhongUOM-abx_{cls}.csv",
         column="code",
     )
     for cls in ABX_CLASS_NAMES
