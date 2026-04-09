@@ -455,17 +455,30 @@ ggsave("output/figures/fig_cases_by_year_month.png", p2,
        width = 12, height = 6, dpi = 300)
 
 
-# --- Figure 3: Age distribution ---
-p3 <- ggplot(df, aes(x = age)) +
-  geom_histogram(binwidth = 5, fill = "#2c7fb8", colour = "white", alpha = 0.8) +
+# --- Figure 3: Age distribution (SDC-compliant) ---
+age_binned <- df %>%
+  mutate(age_bin = cut(age, breaks = seq(0, 110, by = 5), right = FALSE,
+                       labels = paste0(seq(0, 105, by = 5), "-", seq(4, 109, by = 5)))) %>%
+  count(age_bin) %>%
+  mutate(
+    n_raw = n,
+    n = sdc_count(n_raw)
+  ) %>%
+  filter(!is.na(n)) %>%
+  select(-n_raw)
+
+p3 <- ggplot(age_binned, aes(x = age_bin, y = n)) +
+  geom_col(fill = "#2c7fb8", alpha = 0.8) +
   labs(
     title = "Age Distribution of BSI Cases",
-    x = "Age at BSI (years)", y = "Frequency"
+    subtitle = "Counts rounded to nearest 5; small cells redacted",
+    x = "Age at BSI (years)", y = "Number of cases (rounded)"
   ) +
-  theme_idaire
+  theme_idaire +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 ggsave("output/figures/fig_age_distribution.png", p3,
-       width = 8, height = 6, dpi = 300)
+       width = 10, height = 6, dpi = 300)
 
 
 # --- Figure 4: Comorbidity prevalence ---
@@ -485,12 +498,17 @@ comorbidity_labels <- c(
   "Alcohol problems", "Severe obesity", "Learning disability"
 )
 
+total_rounded <- round5(nrow(df))
 comorb_prev <- tibble(
   condition = comorbidity_labels,
   prevalence = map_dbl(comorbidity_vars, ~ {
-    round(100 * mean(df[[.x]], na.rm = TRUE), 1)
+    n_true <- sum(df[[.x]], na.rm = TRUE)
+    n_rounded <- round5(n_true)
+    if (n_true > 0 & n_true <= 7) return(NA_real_)
+    round(100 * n_rounded / total_rounded, 1)
   })
 ) %>%
+  filter(!is.na(prevalence)) %>%
   arrange(desc(prevalence)) %>%
   mutate(condition = fct_reorder(condition, prevalence))
 

@@ -35,7 +35,7 @@ bsi_snomed_codes = codelist_from_csv(
 )
 
 amr_snomed_codes = codelist_from_csv(
-    "codelists/user-BillyZhongUOM-amr_snomed_primary_care.csv",
+    "codelists/user-BillyZhongUOM-amr_snomed_primarycare.csv",
     column="code",
 )
 

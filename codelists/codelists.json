@@ -18,6 +18,18 @@
       "downloaded_at": "2026-03-27 10:14:12.933883Z",
       "sha": "f83e0131e814256413642a827dcf047ab2a49265"
     },
+    "user-BillyZhongUOM-bsi_snomed_primary_care.csv": {
+      "id": "user/BillyZhongUOM/bsi_snomed_primary_care/28274788",
+      "url": "https://www.opencodelists.org/codelist/user/BillyZhongUOM/bsi_snomed_primary_care/28274788/",
+      "downloaded_at": "2026-04-09 16:23:47.222579Z",
+      "sha": "5aee7702aab314d5d78e2988bd5f1c1e8d26178e"
+    },
+    "user-BillyZhongUOM-amr_snomed_primarycare.csv": {
+      "id": "user/BillyZhongUOM/amr_snomed_primarycare/4136babd",
+      "url": "https://www.opencodelists.org/codelist/user/BillyZhongUOM/amr_snomed_primarycare/4136babd/",
+      "downloaded_at": "2026-04-09 16:23:47.336342Z",
+      "sha": "3aa6ddd9dc85baefd74d1a3dbba04140837c8036"
+    },
     "opensafely-ethnicity-snomed-0removed.csv": {
       "id": "opensafely/ethnicity-snomed-0removed/22911876",
       "url": "https://www.opencodelists.org/codelist/opensafely/ethnicity-snomed-0removed/22911876/",

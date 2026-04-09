@@ -1,32 +1,153 @@
 code,term
-91302008,Sepsis
 10001005,Bacterial sepsis
-5758002,Bacteremia
-238150007,Septicemia
-76571007,Septic shock
-238149007,Systemic inflammatory response syndrome
-448813000,Sepsis caused by Staphylococcus aureus
+1036671000000106,Severe sepsis
+10751351000119104,Sepsis due to ectopic pregnancy
+1076281000000108,Amber flag sepsis
+10812001000119100,Sepsis due to incomplete miscarriage
+1089000,Intrauterine fetal sepsis
+1092471000119105,Septic shock co-occurrent with acute organ dysfunction due to Chromobacterium
+1092481000119108,Septic shock co-occurrent with acute organ dysfunction due to coagulase-negative Staphylococcus
+1092491000119106,Septic shock co-occurrent with acute organ dysfunction due to Enterococcus
+1092501000119104,Septic shock co-occurrent with acute organ dysfunction due to Gonococcus
+1092511000119101,Septic shock co-occurrent with acute organ dysfunction due to Gram-positive coccus
+1092531000119106,Septic shock co-occurrent with acute organ dysfunction due to Group A streptococcus
+1092541000119102,Septic shock co-occurrent with acute organ dysfunction due to Group B streptococcus
+1092571000119109,Sepsis caused by Chromobacterium
+1092591000119105,Sepsis caused by Enterococcus
+1092601000119103,Sepsis caused by Gonococcus
+1125006,Sepsis during labor
+1149478001,Bacteremia caused by coliform bacteria
+1149479009,Bacteremia caused by Clostridium
+1149480007,Bacteremia caused by Proteus
+1149481006,Sepsis caused by coliform bacteria
+1149482004,Sepsis caused by Clostridium
+1149486001,Sepsis caused by Proteus
+1149487005,Bacteremia caused by Pseudomonas
+1149489008,Bacteremia caused by Enterococcus
+1149490004,Bacteremia caused by Chromobacterium
+1149493002,Bacteremia caused by Erysipelothrix rhusiopathiae
+1149494008,Sepsis caused by Erysipelothrix rhusiopathiae
+1153534006,Sepsis caused by vancomycin resistant Enterococcus
+1162569002,Postoperative bacteremia
+1201760007,Sepsis caused by Bacteroides
+1204459002,Lung injury with sepsis
+1204460007,Myocardial dysfunction with sepsis
+1204461006,Gastrointestinal lesion with sepsis
+1204462004,Left ventricular failure with sepsis
+1204463009,Encephalopathy with sepsis
+1204464003,Gastrointestinal hemorrhage with sepsis
+1204466001,Gastritis with sepsis
+1204467005,Gastrointestinal ulceration due to sepsis
+1204468000,Right ventricular failure with sepsis
+12204111000119105,Sepsis due to and following procedure
+1230323000,Sepsis of premature infant
+1263979002,Sepsis following molar pregnancy
+1264020006,Sepsis following ectopic pregnancy
+127091000119100,Sepsis of newborn caused by group B Streptococcus
+127141000119107,Septic shock co-occurrent with acute organ dysfunction caused by anaerobic bacteria
+127171000119100,Septic shock co-occurrent with acute organ dysfunction caused by Haemophilus influenzae
+127181000119102,Septic shock co-occurrent with acute organ dysfunction caused by Meningococcus
+127191000119104,Septic shock co-occurrent with acute organ dysfunction caused by methicillin susceptible Staphylococcus aureus
+127201000119101,Septic shock co-occurrent with acute organ dysfunction caused by Pseudomonas
+127231000119108,Septic shock co-occurrent with acute organ dysfunction caused by Serratia
+127241000119104,Septic shock co-occurrent with acute organ dysfunction due to Staphylococcus
+127251000119102,Septic shock co-occurrent with acute organ dysfunction caused by Streptococcus
+127261000119100,Septic shock co-occurrent with acute organ dysfunction caused by Pneumococcus
+127311000119106,Sepsis caused by Meningococcus
+127331000119101,Sepsis caused by methicillin susceptible Staphylococcus aureus
+128381000119104,Septic shock co-occurrent with acute organ dysfunction caused by methicillin resistant Staphylococcus aureus
+1290841000000104,Sepsis caused by monkeypox virus
+1303592000,Sepsis due to infection caused by Citrobacter
+1342338008,Sepsis caused by central venous catheter in situ
+1371405006,Bacteremia caused by Staphylococcus
+137701000119106,Antepartum septicemia
+13790001000004101,Bacteremia caused by methicillin resistant Staphylococcus aureus
+16751003,Acute tubulointerstitial nephritis associated with systemic infection
+186365005,Acute meningococcemia
+194394004,Gram positive sepsis
+196853004,Septicemic pasteurellosis
+206376005,Sepsis of the newborn
+206378006,Sepsis of newborn caused by Staphylococcus aureus
+206379003,Sepsis of newborn caused by Escherichia coli
+206380000,Sepsis of newborn caused by anaerobes
+240385003,Septicemic glanders
+240389009,Septicemic melioidosis
+240426001,Chronic meningococcemia
+24444009,Failed attempted abortion with sepsis
+276669000,Bacterial sepsis of newborn
+2858002,Puerperal sepsis
+32751000119100,Line sepsis associated with dialysis catheter
+371044001,Transient respiratory distress with sepsis
+4089001,Meningococcemia
 428763004,Bacteremia caused by Staphylococcus aureus
-127191000119103,Sepsis caused by methicillin resistant Staphylococcus aureus
-423949007,Sepsis caused by Escherichia coli
-56049003,Sepsis caused by Streptococcus group A
-6415009,Sepsis caused by Streptococcus group B
-9861002,Pneumococcal septicemia
-860806006,Bacteremia caused by Gram-negative bacteria
-860805005,Bacteremia caused by Gram-positive bacteria
-206371009,Neonatal bacterial sepsis
-206385004,Neonatal septicemia
-36955009,Neonatal sepsis due to Streptococcus group B
-609489009,Sepsis caused by Klebsiella
-448417001,Sepsis caused by Pseudomonas
-281158006,Septicemia - Loss of Vascular Tone
-127121000119102,Sepsis caused by coagulase negative Staphylococcus
-127231000119100,Sepsis caused by anaerobic bacteria
-127351000119109,Sepsis caused by fungus
-371070003,Disseminated fungal infection
-41725005,Candida sepsis
-312092008,Meningococcal septicemia
-409802009,Clostridial sepsis
-426136000,Delayed septic shock
-111800006,Urosepsis
-25774006,Puerperal sepsis
+428885001,Bacteremia associated with intravascular line
+42939002,Pyemia
+440219001,Bacteremia caused by Salmonella
+443980004,Neutropenic sepsis
+447684006,Sepsis caused by Erysipelothrix
+447685007,Sepsis caused by Haemophilus influenzae
+447841007,Sepsis caused by Candida
+447843005,Sepsis caused by anaerobic bacteria
+447894003,Sepsis caused by Staphylococcus
+447897005,Sepsis caused by Acinetobacter
+447898000,Sepsis caused by Actinomyces
+447899008,Sepsis caused by Escherichia coli
+448417001,Sepsis caused by Staphylococcus aureus
+448418006,Sepsis caused by Streptococcus
+448419003,Sepsis caused by Streptococcus agalactiae
+448420009,Sepsis caused by Streptococcus group D
+448421008,Sepsis caused by Streptococcus pneumoniae
+448422001,Sepsis caused by Streptococcus suis
+448482003,Sepsis caused by Bacillus anthracis
+448483008,Sepsis caused by Enterobacter
+448784003,Sepsis due to herpes simplex
+448812000,Sepsis caused by methicillin resistant Staphylococcus aureus
+448813005,Sepsis caused by Pseudomonas
+449082003,Sepsis caused by Gram negative bacteria
+449083008,Sepsis caused by Salmonella
+449084002,Sepsis caused by Serratia
+449335002,Sepsis caused by Listeria monocytogenes
+449504009,Sepsis caused by Streptococcus pyogenes
+449505005,Sepsis caused by coagulase negative Staphylococcus
+449546000,Sepsis caused by Haemophilus influenzae type b
+491000119101,Bacteremia caused by Gram-positive bacteria
+501000119108,Bacteremia caused by Gram-negative bacteria
+5085001,Gonococcemia
+51831006,"Sepsis following infusion, injection, transfusion AND/OR vaccination"
+5758002,Bacteremia
+67465009,Miscarriage with sepsis
+698819004,Postoperative sepsis
+700050004,Overwhelming infection in asplenic patient
+700051000,Sepsis in asplenic subject
+700052007,Post-splenectomy sepsis
+700053002,Sepsis with acquired immunodeficiency syndrome
+700054008,Sepsis caused by fungus
+700055009,Sepsis with cutaneous manifestations
+707271004,Sepsis due to oral infection
+713854001,Perinatal sepsis
+713865006,Perinatal sepsis caused by Streptococcus agalactiae
+713866007,Perinatal sepsis caused by Escherichia coli
+714083007,Recurrent salmonella sepsis co-occurrent with human immunodeficiency virus infection
+715070000,Sepsis caused by Peptostreptococcus
+715071001,Sepsis caused by anaerobic streptococcus
+721104000,Sepsis due to urinary tract infection
+721278008,Neonatal sepsis caused by Malassezia
+721572008,Sepsis caused by Pseudomonas aeruginosa
+733142005,Sepsis following obstructed labor
+735637004,Sepsis of neonate caused by Streptococcus pyogenes
+735638009,Fetal sepsis caused by Streptococcus pyogenes
+750511000000101,Biliary sepsis
+762528007,Sepsis caused by Klebsiella pneumoniae
+762529004,Sepsis caused by Acinetobacter baumannii
+765106006,Early-onset neonatal sepsis
+765107002,Late-onset neonatal sepsis
+770349000,Sepsis caused by virus
+789043007,Sepsis without septic shock
+8554002,Brazilian purpuric fever
+870588003,Sepsis due to disease caused by severe acute respiratory syndrome coronavirus 2
+9012003,Septicemic plague
+91302008,Sepsis
+944061000000108,Neonatal sepsis due to Streptococcus
+944071000000101,Neonatal sepsis due to Staphylococcus
+957421000000104,Uncomplicated sepsis
+957431000000102,Red flag sepsis

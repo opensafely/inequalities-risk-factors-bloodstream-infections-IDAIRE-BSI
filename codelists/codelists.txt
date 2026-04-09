@@ -1,6 +1,8 @@
 user/BillyZhongUOM/bloodstream_infection_icd10/219c6ec4
 user/BillyZhongUOM/idaire-bsi-antimicrobial-resistance-icd10/16dad7e9
 user/BillyZhongUOM/antibiotic_prescribing_dmd_v2026/53bb552e
+user/BillyZhongUOM/bsi_snomed_primary_care/28274788
+user/BillyZhongUOM/amr_snomed_primarycare/4136babd
 
 opensafely/ethnicity-snomed-0removed/22911876
 opensafely/migration-status/4095ab22
