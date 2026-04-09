@@ -53,7 +53,8 @@ is_alive = (
     | patients.date_of_death.is_null()
 )
 
-is_adult = patients.age_on(INTERVAL.start_date).is_between_but_not_equal_to(-1, 111)
+_age = patients.age_on(INTERVAL.start_date)
+is_adult = (_age >= 0) & (_age <= 110)
 
 denominator = registered_1yr & is_alive & is_adult
 
