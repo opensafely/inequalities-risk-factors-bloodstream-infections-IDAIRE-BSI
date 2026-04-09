@@ -63,3 +63,21 @@ actions:
         fig_annual: output/figures_combined/fig_cases_by_year.png
         fig_source: output/figures_combined/fig_cases_by_source.png
         fig_imd: output/figures_combined/fig_imd_distribution.png
+
+  # Step 3: Measures (monthly BSI rates per registered population)
+  generate_measures:
+    run: ehrql:v1 generate-measures analysis/measures_definition.py
+         --dummy-tables dummy_tables
+         --output output/measures/
+    outputs:
+      moderately_sensitive:
+        measures: output/measures/
+
+  # Step 4: Control cohort (no-BSI population for matching)
+  generate_controls:
+    run: ehrql:v1 generate-dataset analysis/dataset_definition_controls.py
+         --dummy-tables dummy_tables
+         --output output/dataset_controls.csv.gz
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_controls.csv.gz
