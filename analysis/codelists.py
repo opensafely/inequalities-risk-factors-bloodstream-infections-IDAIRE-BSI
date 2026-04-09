@@ -336,6 +336,34 @@ learndis_codes = codelist_from_csv(
 
 
 # =====================================================================
+# SMOKING STATUS CODELISTS
+# =====================================================================
+
+# Smoking clear — CTV3 codes with S/E/N categories
+smoking_clear_codes = codelist_from_csv(
+    "codelists/opensafely-smoking-clear.csv",
+    column="CTV3Code",
+    category_column="Category",
+)
+
+# Smoking unclear — SNOMED codes (for ever-smoked cross-check)
+smoking_unclear_codes = codelist_from_csv(
+    "codelists/opensafely-smoking-unclear-snomed.csv",
+    column="id",
+)
+
+
+# =====================================================================
+# CARE HOME CODELIST (PRIMIS)
+# =====================================================================
+
+care_home_codes = codelist_from_csv(
+    "codelists/primis-covid19-vacc-uptake-longres.csv",
+    column="code",
+)
+
+
+# =====================================================================
 # ANTIBIOTIC PRESCRIBING CODELIST (DMD)
 # =====================================================================
 

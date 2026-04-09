@@ -53,14 +53,15 @@ df <- df %>%
              psychosis_bipolar, anxiety_depression, chd, stroke_tia,
              connective_tissue_disorder, hearing_loss,
              hypertension, asthma,
-             resp_disease, chd_primis, ckd35, cld, diabetes_primis,
+             resp_disease, ckd35, cld,
              severe_mental_illness, cns_disease,
-             immunosuppression_dx, immunosuppression_rx,
+             immunosuppression_dx,
              chemotherapy, asplenia, severe_obesity, learning_disability,
              covid_sgss_before_bsi, covid_primary_care_before_bsi,
              covid_hospital_before_bsi, covid_any_before_bsi,
              covid_6w,
              abx_past_month,
+             care_home,
              has_migration_code, has_migration_code_yamina,
              has_english_proficiency_code,
              death_within_30_days, death_within_90_days, death_within_365_days),
@@ -170,6 +171,8 @@ sex_tbl <- summarise_categorical(df, "sex", "Sex")
 imd_tbl <- summarise_categorical(df, "imd_quintile", "IMD quintile")
 region_tbl <- summarise_categorical(df, "region", "Region")
 ethnicity_tbl <- summarise_categorical(df, "ethnicity6", "Ethnicity (6 groups)")
+smoking_tbl <- summarise_categorical(df, "smoking_status", "Smoking status")
+rural_urban_tbl <- summarise_categorical(df, "rural_urban", "Rural/urban")
 period_tbl <- summarise_categorical(df, "period", "COVID period")
 
 # --- Binary variables ---
@@ -194,14 +197,11 @@ binary_vars <- tribble(
   "hypertension",                "Hypertension",
   "asthma",                      "Asthma",
   "resp_disease",                "Respiratory disease (PRIMIS)",
-  "chd_primis",                  "CHD (PRIMIS)",
   "ckd35",                       "CKD stage 3-5 (PRIMIS)",
   "cld",                         "Chronic liver disease",
-  "diabetes_primis",             "Diabetes (PRIMIS)",
   "severe_mental_illness",       "Severe mental illness",
   "cns_disease",                 "CNS disease",
   "immunosuppression_dx",        "Immunosuppression (diagnosis)",
-  "immunosuppression_rx",        "Immunosuppression (medication)",
   "chemotherapy",                "Chemotherapy",
   "asplenia",                    "Asplenia",
   "severe_obesity",              "Severe obesity",
@@ -215,6 +215,7 @@ binary_vars <- tribble(
   "covid_hospital_before_bsi",   "COVID hospital code before BSI",
   "covid_6w",                    "COVID-19 within 6 weeks of BSI",
   "abx_past_month",              "Antibiotic in past month",
+  "care_home",                   "Care home resident",
   "death_within_30_days",        "30-day mortality",
   "death_within_90_days",        "90-day mortality",
   "death_within_365_days",       "365-day mortality",
@@ -247,6 +248,8 @@ table1 <- bind_rows(
   sex_tbl,
   ethnicity_tbl,
   imd_tbl,
+  smoking_tbl,
+  rural_urban_tbl,
   region_tbl,
   period_tbl,
   mm_summary,
@@ -410,7 +413,7 @@ p1 <- ggplot(annual, aes(x = index_year, y = n)) +
   geom_col(fill = "#2c7fb8", width = 0.7) +
   geom_text(aes(label = n), vjust = -0.3, size = 3.5) +
   labs(
-    title = "Resistant BSI Cases by Year",
+    title = "BSI Cases by Year",
     subtitle = "IDAIRE-BSI Study (2017-2025)",
     x = "Year", y = "Number of cases (rounded)"
   ) +
@@ -440,7 +443,7 @@ p2 <- ggplot(monthly, aes(x = year_month, y = n)) +
   annotate("text", x = as.Date("2022-01-01"), y = max(monthly$n, na.rm = TRUE),
            label = "Post-COVID", hjust = -0.1, size = 3, colour = "red") +
   labs(
-    title = "Resistant BSI Cases by Month",
+    title = "BSI Cases by Month",
     subtitle = "Dashed lines mark COVID period boundaries",
     x = "Month", y = "Number of cases (rounded)"
   ) +
@@ -456,7 +459,7 @@ ggsave("output/figures/fig_cases_by_year_month.png", p2,
 p3 <- ggplot(df, aes(x = age)) +
   geom_histogram(binwidth = 5, fill = "#2c7fb8", colour = "white", alpha = 0.8) +
   labs(
-    title = "Age Distribution of Resistant BSI Cases",
+    title = "Age Distribution of BSI Cases",
     x = "Age at BSI (years)", y = "Frequency"
   ) +
   theme_idaire
@@ -496,7 +499,7 @@ p4 <- ggplot(comorb_prev, aes(x = condition, y = prevalence)) +
   geom_text(aes(label = paste0(prevalence, "%")), hjust = -0.1, size = 3) +
   coord_flip() +
   labs(
-    title = "Comorbidity Prevalence in Resistant BSI Cases",
+    title = "Comorbidity Prevalence in BSI Cases",
     x = "", y = "Prevalence (%)"
   ) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
@@ -518,7 +521,7 @@ p5 <- ggplot(region_data, aes(x = region, y = n)) +
   geom_col(fill = "#253494") +
   coord_flip() +
   labs(
-    title = "Resistant BSI Cases by Region",
+    title = "BSI Cases by Region",
     x = "", y = "Number of cases (rounded)"
   ) +
   theme_idaire
@@ -540,7 +543,7 @@ p6 <- ggplot(eth_data, aes(x = ethnicity6, y = n)) +
   geom_col(fill = "#7fcdbb") +
   coord_flip() +
   labs(
-    title = "Resistant BSI Cases by Ethnicity",
+    title = "BSI Cases by Ethnicity",
     x = "", y = "Number of cases (rounded)"
   ) +
   theme_idaire
@@ -589,7 +592,7 @@ mort_long <- mortality_tbl %>%
 p8 <- ggplot(mort_long, aes(x = period, y = pct, fill = timepoint)) +
   geom_col(position = "dodge") +
   labs(
-    title = "Mortality Following Resistant BSI by COVID Period",
+    title = "Mortality Following BSI by COVID Period",
     x = "Period", y = "Mortality (%)", fill = "Follow-up"
   ) +
   scale_fill_manual(values = c("#fdae6b", "#e6550d", "#a63603")) +

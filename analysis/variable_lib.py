@@ -48,11 +48,6 @@ def get_sex():
     return patients.sex
 
 
-def get_imd(date):
-    """Return IMD (rounded) for the patient's address on a given date."""
-    return addresses.for_patient_on(date).imd_rounded
-
-
 def get_imd_quintile(date):
     """
     Return IMD quintile using the built-in ehrQL property.
@@ -241,6 +236,94 @@ def latest_comorbidity_date(codelist, date):
 
 
 # =====================================================================
+# SMOKING STATUS
+# =====================================================================
+
+def get_smoking_status(smoking_clear_codelist, smoking_unclear_codelist, date):
+    """
+    Return smoking status: "S" (current), "E" (ex), "N" (never), "M" (missing).
+    Uses CTV3 smoking-clear codelist (with S/E/N categories) and
+    SNOMED smoking-unclear codelist (for ever-smoked cross-check).
+    Standard OpenSAFELY pattern from opensafely/reusable-variables.
+    """
+    # Most recent clear smoking code (via CTV3)
+    latest_clear = (
+        clinical_events.where(
+            clinical_events.ctv3_code.is_in(smoking_clear_codelist)
+        )
+        .where(clinical_events.date.is_on_or_before(date))
+        .sort_by(clinical_events.date)
+        .last_for_patient()
+        .ctv3_code.to_category(smoking_clear_codelist)
+    )
+
+    # Ever had any smoking-related code (unclear, SNOMED)
+    ever_smoked = (
+        clinical_events.where(
+            clinical_events.snomedct_code.is_in(smoking_unclear_codelist)
+        )
+        .where(clinical_events.date.is_on_or_before(date))
+        .exists_for_patient()
+    )
+
+    return case(
+        when(latest_clear == "S").then("S"),
+        when(latest_clear == "E").then("E"),
+        when((latest_clear == "N") & ever_smoked).then("E"),
+        when(latest_clear == "N").then("N"),
+        when(ever_smoked).then("E"),
+        otherwise="M",
+    )
+
+
+# =====================================================================
+# CARE HOME STATUS
+# =====================================================================
+
+def get_care_home_status(care_home_codelist, date):
+    """
+    Return True if the patient is in a care home, combining:
+    1. PRIMIS longres codelist in clinical_events (SNOMED)
+    2. TPP address-based care home flag
+    """
+    gp_care_home = (
+        clinical_events.where(
+            clinical_events.snomedct_code.is_in(care_home_codelist)
+        )
+        .where(clinical_events.date.is_on_or_before(date))
+        .exists_for_patient()
+    )
+
+    address_care_home = addresses.for_patient_on(date).care_home_is_potential_match
+
+    return gp_care_home | address_care_home
+
+
+# =====================================================================
+# RURAL/URBAN CLASSIFICATION
+# =====================================================================
+
+def get_rural_urban(date):
+    """
+    Return rural/urban classification (1-8) from TPP address data.
+    1-4 = Urban, 5-8 = Rural.
+    """
+    return addresses.for_patient_on(date).rural_urban_classification
+
+
+def get_rural_urban_group(date):
+    """
+    Return simplified rural/urban grouping.
+    """
+    ruc = addresses.for_patient_on(date).rural_urban_classification
+    return case(
+        when((ruc >= 1) & (ruc <= 4)).then("Urban"),
+        when((ruc >= 5) & (ruc <= 8)).then("Rural"),
+        otherwise="Unknown",
+    )
+
+
+# =====================================================================
 # COVID-19 VARIABLES — multi-source identification
 # Sources: SGSS (positive test), primary care (CTV3), hospital (ICD-10)
 # =====================================================================
@@ -354,9 +437,11 @@ def get_covid_within_6w(covid_primary_care_codelist, index_date):
 def has_antibiotic_past_month(antibiotic_codelist, index_date):
     """
     Return True if the patient had any antibiotic prescription in
-    the 1 month before the index date (index_date - 1 month to index_date).
+    the 1 month before the index date, EXCLUDING the index date itself
+    (to avoid capturing treatment for the index BSI).
+    Window: [index_date - 1 month, index_date - 1 day]
     """
-    from ehrql import months
+    from ehrql import months, days
     return (
         medications.where(
             medications.dmd_code.is_in(antibiotic_codelist)
@@ -364,7 +449,7 @@ def has_antibiotic_past_month(antibiotic_codelist, index_date):
         .where(
             medications.date.is_on_or_between(
                 index_date - months(1),
-                index_date,
+                index_date - days(1),
             )
         )
         .exists_for_patient()
@@ -373,11 +458,11 @@ def has_antibiotic_past_month(antibiotic_codelist, index_date):
 
 def get_antibiotic_count_past_year(antibiotic_codelist, index_date):
     """
-    Count antibiotic prescriptions in the year BEFORE the recent month,
-    i.e. from (index_date - 1 month - 1 year) to (index_date - 1 month).
-    This avoids double-counting with the 1-month window.
+    Count antibiotic prescriptions in the year BEFORE the recent month.
+    Window: [index_date - 13 months, index_date - 1 month - 1 day]
+    No overlap with the 1-month window.
     """
-    from ehrql import months, years
+    from ehrql import months, days, years
     return (
         medications.where(
             medications.dmd_code.is_in(antibiotic_codelist)
@@ -385,7 +470,7 @@ def get_antibiotic_count_past_year(antibiotic_codelist, index_date):
         .where(
             medications.date.is_on_or_between(
                 index_date - months(1) - years(1),
-                index_date - months(1),
+                index_date - months(1) - days(1),
             )
         )
         .count_for_patient()

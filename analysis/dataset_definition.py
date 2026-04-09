@@ -12,7 +12,7 @@
 #
 # Index date: admission date of the first sepsis episode.
 #
-# Study period: 2017-01-01 to 2025-06-30
+# Study period: 2017-01-01 to 2025-12-31
 ######################################################################
 
 from ehrql import create_dataset, case, when, days, years, claim_permissions
@@ -36,6 +36,9 @@ from analysis.codelists import (
     english_proficiency_codes,
     covid_icd10_codes,
     covid_primary_care_codes,
+    smoking_clear_codes,
+    smoking_unclear_codes,
+    care_home_codes,
     antibiotic_codes,
 )
 
@@ -51,6 +54,10 @@ from analysis.variable_lib import (
     get_ethnicity_sus,
     has_migration_code,
     has_english_proficiency_code,
+    # Smoking, care home, rural/urban
+    get_smoking_status,
+    get_care_home_status,
+    get_rural_urban_group,
     # COVID-19 — multi-source
     get_covid_positive_sgss_before,
     get_first_covid_positive_sgss_date,
@@ -91,14 +98,11 @@ from analysis.clinical_risk_grps import (
     has_asthma_nhsd,
     # PRIMIS clinical risk groups
     has_resp_disease,
-    has_chd_primis,
     has_ckd35_primis,
     has_cld,
-    has_diabetes_primis,
     has_severe_mental_illness,
     has_cns_disease,
     has_immunosuppression_diagnosis,
-    has_immunosuppression_medication,
     has_chemotherapy,
     has_asplenia,
     has_severe_obesity,
@@ -159,11 +163,9 @@ has_amr = first_sepsis.all_diagnoses.contains_any_of(amr_icd10_codes)
 # =====================================================================
 # Require registration at a TPP practice for at least 1 year before
 # the index date (first BSI admission), ensuring sufficient primary
-# care data for covariate ascertainment.
-registered_at_index = practice_registrations.for_patient_on(
-    index_date
-).exists_for_patient()
-
+# care data for covariate ascertainment. A registration that started
+# >= 1 year ago and has not ended implies active registration at
+# index_date, so no separate at-index check is needed.
 has_1yr_registration = (
     practice_registrations.where(
         practice_registrations.start_date.is_on_or_before(index_date - years(1))
@@ -176,7 +178,6 @@ has_1yr_registration = (
 
 dataset.define_population(
     has_hospital_sepsis
-    & registered_at_index
     & has_1yr_registration
     & patients.date_of_birth.is_on_or_before(study_end_date)
     & (patients.date_of_death.is_after(study_start_date) | patients.date_of_death.is_null())
@@ -218,6 +219,16 @@ dataset.has_english_proficiency_code = has_english_proficiency_code(
 
 
 # =====================================================================
+# SMOKING, CARE HOME, RURAL/URBAN
+# =====================================================================
+dataset.smoking_status = get_smoking_status(
+    smoking_clear_codes, smoking_unclear_codes, index_date
+)
+dataset.care_home = get_care_home_status(care_home_codes, index_date)
+dataset.rural_urban = get_rural_urban_group(index_date)
+
+
+# =====================================================================
 # COMORBIDITIES — Bristol Multimorbidity
 # =====================================================================
 dataset.copd = has_copd(index_date)
@@ -251,14 +262,11 @@ dataset.asthma = has_asthma_nhsd(index_date)
 # COMORBIDITIES — PRIMIS Clinical Risk Groups
 # =====================================================================
 dataset.resp_disease = has_resp_disease(index_date)
-dataset.chd_primis = has_chd_primis(index_date)
 dataset.ckd35 = has_ckd35_primis(index_date)
 dataset.cld = has_cld(index_date)
-dataset.diabetes_primis = has_diabetes_primis(index_date)
 dataset.severe_mental_illness = has_severe_mental_illness(index_date)
 dataset.cns_disease = has_cns_disease(index_date)
 dataset.immunosuppression_dx = has_immunosuppression_diagnosis(index_date)
-dataset.immunosuppression_rx = has_immunosuppression_medication(index_date)
 dataset.chemotherapy = has_chemotherapy(index_date)
 dataset.asplenia = has_asplenia(index_date)
 dataset.severe_obesity = has_severe_obesity(index_date)
