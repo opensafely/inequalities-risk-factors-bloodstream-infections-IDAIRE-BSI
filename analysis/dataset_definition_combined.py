@@ -86,6 +86,9 @@ from analysis.clinical_risk_grps import (
     has_severe_mental_illness, has_cns_disease,
     has_immunosuppression_diagnosis, has_chemotherapy,
     has_asplenia, has_severe_obesity, has_learning_disability,
+    get_frailty, has_housebound, has_pad, has_vte,
+    has_organ_transplant, has_ibd, has_ra, has_parkinsons,
+    has_hiv, has_osteoporosis, has_hypothyroidism,
 )
 
 
@@ -289,6 +292,19 @@ dataset.chemotherapy = has_chemotherapy(index_date)
 dataset.asplenia = has_asplenia(index_date)
 dataset.severe_obesity = has_severe_obesity(index_date)
 dataset.learning_disability = has_learning_disability(index_date)
+
+# Additional risk factors
+dataset.frailty = get_frailty(index_date)
+dataset.housebound = has_housebound(index_date)
+dataset.pad = has_pad(index_date)
+dataset.vte = has_vte(index_date)
+dataset.organ_transplant = has_organ_transplant(index_date)
+dataset.ibd = has_ibd(index_date)
+dataset.ra = has_ra(index_date)
+dataset.parkinsons = has_parkinsons(index_date)
+dataset.hiv = has_hiv(index_date)
+dataset.osteoporosis = has_osteoporosis(index_date)
+dataset.hypothyroidism = has_hypothyroidism(index_date)
 
 
 # =====================================================================

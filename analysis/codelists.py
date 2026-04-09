@@ -269,6 +269,85 @@ learndis_codes = codelist_from_csv(
 
 
 # =====================================================================
+# ADDITIONAL RISK FACTOR CODELISTS (from CPRD paper)
+# =====================================================================
+
+# Frailty (mild / moderate / severe)
+mildfrail_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-mildfrail_cod.csv",
+    column="code",
+)
+modfrail_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-modfrail_cod.csv",
+    column="code",
+)
+sevfrail_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-sevfrail_cod.csv",
+    column="code",
+)
+
+# Housebound
+housebound_codes = codelist_from_csv(
+    "codelists/opensafely-house-bound.csv",
+    column="code",
+)
+
+# Peripheral arterial disease
+pad_codes = codelist_from_csv(
+    "codelists/opensafely-peripheral_arterial_disease.csv",
+    column="code",
+)
+
+# VTE (DVT + PE)
+vte_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-vte_cod.csv",
+    column="code",
+)
+
+# Organ transplant
+organ_transplant_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-orgtransp_cod.csv",
+    column="code",
+)
+
+# Inflammatory bowel disease (Crohn's + UC)
+ibd_codes = codelist_from_csv(
+    "codelists/opensafely-inflammatory-bowel-disease-snomed.csv",
+    column="id",
+)
+
+# Rheumatoid arthritis
+ra_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-rarth_cod.csv",
+    column="code",
+)
+
+# Parkinson's disease
+parkinsons_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-pd_cod.csv",
+    column="code",
+)
+
+# HIV/AIDS
+hiv_codes = codelist_from_csv(
+    "codelists/opensafely-hiv-aids.csv",
+    column="code",
+)
+
+# Osteoporosis
+osteoporosis_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-osteo_cod.csv",
+    column="code",
+)
+
+# Hypothyroidism
+hypothyroidism_codes = codelist_from_csv(
+    "codelists/nhsd-primary-care-domain-refsets-thy_cod.csv",
+    column="code",
+)
+
+
+# =====================================================================
 # ANTIBIOTIC PRESCRIBING CODELISTS (DMD)
 # =====================================================================
 

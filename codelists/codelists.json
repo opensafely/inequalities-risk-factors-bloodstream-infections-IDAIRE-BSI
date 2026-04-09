@@ -251,6 +251,84 @@
       "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/longres/v2.5/",
       "downloaded_at": "2026-04-09 15:21:16.223177Z",
       "sha": "8b5a59338b209bc8dab506364879dead40f1de0c"
+    },
+    "nhsd-primary-care-domain-refsets-mildfrail_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/mildfrail_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/mildfrail_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:28.638489Z",
+      "sha": "3f0701ea20929f64c7c2d9fbd5d3877c396472ac"
+    },
+    "nhsd-primary-care-domain-refsets-modfrail_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/modfrail_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/modfrail_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:28.724899Z",
+      "sha": "bb2d25afc31413f5bfc0e417d6ef81615c63961a"
+    },
+    "nhsd-primary-care-domain-refsets-sevfrail_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/sevfrail_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/sevfrail_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:28.822738Z",
+      "sha": "264ac46a46f185adf2d8068efc0f2eaab4715d72"
+    },
+    "opensafely-house-bound.csv": {
+      "id": "opensafely/house-bound/705feb78",
+      "url": "https://www.opencodelists.org/codelist/opensafely/house-bound/705feb78/",
+      "downloaded_at": "2026-04-09 17:06:28.917383Z",
+      "sha": "4408752ee525151741ce050f1a20c51cd5c0116a"
+    },
+    "opensafely-peripheral_arterial_disease.csv": {
+      "id": "opensafely/peripheral_arterial_disease/4576e1d1",
+      "url": "https://www.opencodelists.org/codelist/opensafely/peripheral_arterial_disease/4576e1d1/",
+      "downloaded_at": "2026-04-09 17:06:29.015041Z",
+      "sha": "19770f9e2fb314c0f7916ea1a936e64a0d3313c9"
+    },
+    "nhsd-primary-care-domain-refsets-vte_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/vte_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/vte_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:29.122831Z",
+      "sha": "d694b2ca69b51cef61b525f469e69519c472ae94"
+    },
+    "nhsd-primary-care-domain-refsets-orgtransp_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/orgtransp_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/orgtransp_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:29.230831Z",
+      "sha": "c32c7da0da4b010363a8695957b1419e910309fc"
+    },
+    "opensafely-inflammatory-bowel-disease-snomed.csv": {
+      "id": "opensafely/inflammatory-bowel-disease-snomed/2020-04-07",
+      "url": "https://www.opencodelists.org/codelist/opensafely/inflammatory-bowel-disease-snomed/2020-04-07/",
+      "downloaded_at": "2026-04-09 17:06:29.331844Z",
+      "sha": "b26d718c8b0ae40c4de452e18597f1e6531335ef"
+    },
+    "nhsd-primary-care-domain-refsets-rarth_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/rarth_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/rarth_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:29.553645Z",
+      "sha": "a7cf1d46d72882c11eee5a04c00d47ab93b55a42"
+    },
+    "nhsd-primary-care-domain-refsets-pd_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/pd_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/pd_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:29.647541Z",
+      "sha": "4f09967f35179e23610685c3c113318c21ea9178"
+    },
+    "opensafely-hiv-aids.csv": {
+      "id": "opensafely/hiv-aids/1efade93",
+      "url": "https://www.opencodelists.org/codelist/opensafely/hiv-aids/1efade93/",
+      "downloaded_at": "2026-04-09 17:06:29.752084Z",
+      "sha": "6c26564c2cc6973d77950da7a771f986701df133"
+    },
+    "nhsd-primary-care-domain-refsets-osteo_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/osteo_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/osteo_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:29.842925Z",
+      "sha": "5ae9284e23ee3a1c070f41ea9a1d9a6781397d30"
+    },
+    "nhsd-primary-care-domain-refsets-thy_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/thy_cod/20250912",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/thy_cod/20250912/",
+      "downloaded_at": "2026-04-09 17:06:29.951716Z",
+      "sha": "3aff0c166a6bc58b0f2670fa33bd475b734dfbf8"
     }
   }
 }

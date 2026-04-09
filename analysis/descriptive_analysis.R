@@ -62,6 +62,8 @@ df <- df %>%
              covid_6w,
              abx_6w,
              care_home,
+             housebound, pad, vte, organ_transplant, ibd, ra,
+             parkinsons, hiv, osteoporosis, hypothyroidism,
              has_migration_code, has_migration_code_yamina,
              has_english_proficiency_code,
              death_within_30_days, death_within_90_days, death_within_365_days),
@@ -172,6 +174,7 @@ imd_tbl <- summarise_categorical(df, "imd_quintile", "IMD quintile")
 region_tbl <- summarise_categorical(df, "region", "Region")
 ethnicity_tbl <- summarise_categorical(df, "ethnicity6", "Ethnicity (6 groups)")
 smoking_tbl <- summarise_categorical(df, "smoking_status", "Smoking status")
+frailty_tbl <- summarise_categorical(df, "frailty", "Frailty")
 rural_urban_tbl <- summarise_categorical(df, "rural_urban", "Rural/urban")
 period_tbl <- summarise_categorical(df, "period", "COVID period")
 
@@ -216,6 +219,16 @@ binary_vars <- tribble(
   "covid_6w",                    "COVID-19 within 6 weeks of BSI",
   "abx_6w",                     "Antibiotic in past 6 weeks",
   "care_home",                   "Care home resident",
+  "housebound",                  "Housebound",
+  "pad",                         "Peripheral arterial disease",
+  "vte",                         "Venous thromboembolism",
+  "organ_transplant",            "Organ transplant",
+  "ibd",                         "Inflammatory bowel disease",
+  "ra",                          "Rheumatoid arthritis",
+  "parkinsons",                  "Parkinson's disease",
+  "hiv",                         "HIV/AIDS",
+  "osteoporosis",                "Osteoporosis",
+  "hypothyroidism",              "Hypothyroidism",
   "death_within_30_days",        "30-day mortality",
   "death_within_90_days",        "90-day mortality",
   "death_within_365_days",       "365-day mortality",
@@ -249,6 +262,7 @@ table1 <- bind_rows(
   ethnicity_tbl,
   imd_tbl,
   smoking_tbl,
+  frailty_tbl,
   rural_urban_tbl,
   region_tbl,
   period_tbl,

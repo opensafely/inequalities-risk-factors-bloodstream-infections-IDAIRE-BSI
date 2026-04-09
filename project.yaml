@@ -68,10 +68,16 @@ actions:
   generate_measures:
     run: ehrql:v1 generate-measures analysis/measures_definition.py
          --dummy-tables dummy_tables
-         --output output/measures/
+         --output output/measures/:csv
     outputs:
       moderately_sensitive:
-        measures: output/measures/
+        bsi_rate: output/measures/bsi_rate.csv
+        resistant_bsi_rate: output/measures/resistant_bsi_rate.csv
+        bsi_rate_by_imd: output/measures/bsi_rate_by_imd.csv
+        resistant_bsi_rate_by_imd: output/measures/resistant_bsi_rate_by_imd.csv
+        bsi_rate_by_region: output/measures/bsi_rate_by_region.csv
+        bsi_rate_by_age: output/measures/bsi_rate_by_age.csv
+        bsi_rate_by_sex: output/measures/bsi_rate_by_sex.csv
 
   # Step 4: Control cohort (no-BSI population for matching)
   generate_controls:

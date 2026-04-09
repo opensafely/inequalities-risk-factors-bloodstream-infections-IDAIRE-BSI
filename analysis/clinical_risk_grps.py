@@ -46,6 +46,20 @@ from analysis.codelists import (
     spln_codes,
     sev_obesity_codes,
     learndis_codes,
+    # Additional risk factors (CPRD paper)
+    mildfrail_codes,
+    modfrail_codes,
+    sevfrail_codes,
+    housebound_codes,
+    pad_codes,
+    vte_codes,
+    organ_transplant_codes,
+    ibd_codes,
+    ra_codes,
+    parkinsons_codes,
+    hiv_codes,
+    osteoporosis_codes,
+    hypothyroidism_codes,
 )
 
 from ehrql import case, when
@@ -159,6 +173,57 @@ def has_severe_obesity(date):
 def has_learning_disability(date):
     """Learning disability (PRIMIS)."""
     return has_comorbidity(learndis_codes, date)
+
+
+# =====================================================================
+# ADDITIONAL RISK FACTORS (from CPRD paper)
+# =====================================================================
+
+def get_frailty(date):
+    """Frailty category: severe / moderate / mild / none."""
+    has_severe = has_comorbidity(sevfrail_codes, date)
+    has_moderate = has_comorbidity(modfrail_codes, date)
+    has_mild = has_comorbidity(mildfrail_codes, date)
+    return case(
+        when(has_severe).then("severe"),
+        when(has_moderate).then("moderate"),
+        when(has_mild).then("mild"),
+        otherwise="none",
+    )
+
+def has_housebound(date):
+    return has_comorbidity(housebound_codes, date)
+
+def has_pad(date):
+    """Peripheral arterial disease."""
+    return has_comorbidity(pad_codes, date)
+
+def has_vte(date):
+    """Venous thromboembolism (DVT + PE)."""
+    return has_comorbidity(vte_codes, date)
+
+def has_organ_transplant(date):
+    return has_comorbidity(organ_transplant_codes, date)
+
+def has_ibd(date):
+    """Inflammatory bowel disease (Crohn's + UC)."""
+    return has_comorbidity(ibd_codes, date)
+
+def has_ra(date):
+    """Rheumatoid arthritis."""
+    return has_comorbidity(ra_codes, date)
+
+def has_parkinsons(date):
+    return has_comorbidity(parkinsons_codes, date)
+
+def has_hiv(date):
+    return has_comorbidity(hiv_codes, date)
+
+def has_osteoporosis(date):
+    return has_comorbidity(osteoporosis_codes, date)
+
+def has_hypothyroidism(date):
+    return has_comorbidity(hypothyroidism_codes, date)
 
 
 # =====================================================================
