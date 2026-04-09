@@ -45,3 +45,17 @@ primis-covid19-vacc-uptake/spln_cov/v2.5
 primis-covid19-vacc-uptake/sev_obesity/v2.5
 primis-covid19-vacc-uptake/learndis/v2.5
 primis-covid19-vacc-uptake/longres/v2.5
+
+nhsd-primary-care-domain-refsets/mildfrail_cod/20250912
+nhsd-primary-care-domain-refsets/modfrail_cod/20250912
+nhsd-primary-care-domain-refsets/sevfrail_cod/20250912
+opensafely/house-bound/705feb78
+opensafely/peripheral_arterial_disease/4576e1d1
+nhsd-primary-care-domain-refsets/vte_cod/20250912
+nhsd-primary-care-domain-refsets/orgtransp_cod/20250912
+opensafely/inflammatory-bowel-disease-snomed/2020-04-07
+nhsd-primary-care-domain-refsets/rarth_cod/20250912
+nhsd-primary-care-domain-refsets/pd_cod/20250912
+opensafely/hiv-aids/1efade93
+nhsd-primary-care-domain-refsets/osteo_cod/20250912
+nhsd-primary-care-domain-refsets/thy_cod/20250912
