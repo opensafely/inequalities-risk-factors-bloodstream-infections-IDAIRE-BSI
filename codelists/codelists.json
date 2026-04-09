@@ -6,23 +6,17 @@
       "downloaded_at": "2026-03-27 10:14:12.539210Z",
       "sha": "0b956cd57de3dee80594cbce05f0b739f5fa7d1a"
     },
-    "user-BillyZhongUOM-bloodstream_infection_icd10_sensitivity.csv": {
-      "id": "user/BillyZhongUOM/bloodstream_infection_icd10_sensitivity/088cfb8f",
-      "url": "https://www.opencodelists.org/codelist/user/BillyZhongUOM/bloodstream_infection_icd10_sensitivity/088cfb8f/",
-      "downloaded_at": "2026-03-27 10:14:12.658488Z",
-      "sha": "d96799a4f40068b862e5af3a02770e4d9c863140"
+    "user-BillyZhongUOM-idaire-bsi-antimicrobial-resistance-icd10.csv": {
+      "id": "user/BillyZhongUOM/idaire-bsi-antimicrobial-resistance-icd10/16dad7e9",
+      "url": "https://www.opencodelists.org/codelist/user/BillyZhongUOM/idaire-bsi-antimicrobial-resistance-icd10/16dad7e9/",
+      "downloaded_at": "2026-02-26 15:11:41.575194Z",
+      "sha": "d1bc5992889465190090ebde49529e44e18c0c07"
     },
     "user-BillyZhongUOM-antibiotic_prescribing_dmd_v2026.csv": {
       "id": "user/BillyZhongUOM/antibiotic_prescribing_dmd_v2026/53bb552e",
       "url": "https://www.opencodelists.org/codelist/user/BillyZhongUOM/antibiotic_prescribing_dmd_v2026/53bb552e/",
       "downloaded_at": "2026-03-27 10:14:12.933883Z",
       "sha": "f83e0131e814256413642a827dcf047ab2a49265"
-    },
-    "user-BillyZhongUOM-idaire-bsi-antimicrobial-resistance-icd10.csv": {
-      "id": "user/BillyZhongUOM/idaire-bsi-antimicrobial-resistance-icd10/16dad7e9",
-      "url": "https://www.opencodelists.org/codelist/user/BillyZhongUOM/idaire-bsi-antimicrobial-resistance-icd10/16dad7e9/",
-      "downloaded_at": "2026-02-26 15:11:41.575194Z",
-      "sha": "d1bc5992889465190090ebde49529e44e18c0c07"
     },
     "opensafely-ethnicity-snomed-0removed.csv": {
       "id": "opensafely/ethnicity-snomed-0removed/22911876",
@@ -35,6 +29,30 @@
       "url": "https://www.opencodelists.org/codelist/opensafely/migration-status/4095ab22/",
       "downloaded_at": "2026-02-27 09:21:41.277816Z",
       "sha": "93be296d33160a9d041c9cce118ea00659c0fd34"
+    },
+    "opensafely-covid-identification.csv": {
+      "id": "opensafely/covid-identification/7bbfd8eb",
+      "url": "https://www.opencodelists.org/codelist/opensafely/covid-identification/7bbfd8eb/",
+      "downloaded_at": "2026-02-27 11:01:54.092192Z",
+      "sha": "124db6929439379b7dacd55ba26ae4f2ed9370bc"
+    },
+    "opensafely-covid-19-identification-primary-care.csv": {
+      "id": "opensafely/covid-19-identification-primary-care/507a5797",
+      "url": "https://www.opencodelists.org/codelist/opensafely/covid-19-identification-primary-care/507a5797/",
+      "downloaded_at": "2026-02-27 11:01:54.201011Z",
+      "sha": "6fe9ce480caab486bbba9e6a6b4b8e5ae94c4ace"
+    },
+    "opensafely-smoking-clear.csv": {
+      "id": "opensafely/smoking-clear/2020-04-29",
+      "url": "https://www.opencodelists.org/codelist/opensafely/smoking-clear/2020-04-29/",
+      "downloaded_at": "2026-04-09 15:21:14.223630Z",
+      "sha": "0b5f3afe1db96dcce5141220e893a42ba2e5a8f7"
+    },
+    "opensafely-smoking-unclear-snomed.csv": {
+      "id": "opensafely/smoking-unclear-snomed/2020-04-29",
+      "url": "https://www.opencodelists.org/codelist/opensafely/smoking-unclear-snomed/2020-04-29/",
+      "downloaded_at": "2026-04-09 15:21:14.277185Z",
+      "sha": "74fcbd4cdc65f6aaad06da2019b17026e15509cf"
     },
     "user-YaminaB-migration-status.csv": {
       "id": "user/YaminaB/migration-status/47586e6d",
@@ -156,47 +174,11 @@
       "downloaded_at": "2026-02-27 09:21:42.601084Z",
       "sha": "abf5149c13d36cb977d9a338e5d3da9a32275b87"
     },
-    "primis-covid19-vacc-uptake-astadm.csv": {
-      "id": "primis-covid19-vacc-uptake/astadm/6dee7f06",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/astadm/6dee7f06/",
-      "downloaded_at": "2026-02-27 09:21:42.674887Z",
-      "sha": "1b3aba9c130dafdc6a1aea3254ac6db6dfd6169b"
-    },
-    "primis-covid19-vacc-uptake-ast.csv": {
-      "id": "primis-covid19-vacc-uptake/ast/10a3993c",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/ast/10a3993c/",
-      "downloaded_at": "2026-02-27 09:21:42.730732Z",
-      "sha": "681a95d8c85a75af2df68afe25306a4fdae1f857"
-    },
-    "primis-covid19-vacc-uptake-astrx.csv": {
-      "id": "primis-covid19-vacc-uptake/astrx/6f2f876e",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/astrx/6f2f876e/",
-      "downloaded_at": "2026-02-27 09:21:42.793440Z",
-      "sha": "c09604fc9ae23507a1f04267a315490891ff4819"
-    },
-    "primis-covid19-vacc-uptake-astrxm1.csv": {
-      "id": "primis-covid19-vacc-uptake/astrxm1/3e825892",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/astrxm1/3e825892/",
-      "downloaded_at": "2026-02-27 09:21:42.889383Z",
-      "sha": "98df93369f78bb8216f43cf2a380e1937a8fb290"
-    },
     "primis-covid19-vacc-uptake-resp_cov.csv": {
       "id": "primis-covid19-vacc-uptake/resp_cov/44ae8c0d",
       "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/resp_cov/44ae8c0d/",
       "downloaded_at": "2026-02-27 09:21:42.957865Z",
       "sha": "be8c688cd534a0d4ce0b0ed8c01d4a81a2e7c907"
-    },
-    "primis-covid19-vacc-uptake-chd_cov.csv": {
-      "id": "primis-covid19-vacc-uptake/chd_cov/5791cbc7",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/chd_cov/5791cbc7/",
-      "downloaded_at": "2026-02-27 09:21:43.046164Z",
-      "sha": "72aa0ad397960337be0243c793b8514a920635a1"
-    },
-    "primis-covid19-vacc-uptake-ckd15.csv": {
-      "id": "primis-covid19-vacc-uptake/ckd15/09b0b232",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/ckd15/09b0b232/",
-      "downloaded_at": "2026-02-27 09:21:43.103368Z",
-      "sha": "c2e147ad688bcfa209eccf10587cdd27807e5eda"
     },
     "primis-covid19-vacc-uptake-ckd35.csv": {
       "id": "primis-covid19-vacc-uptake/ckd35/7980326d",
@@ -204,59 +186,11 @@
       "downloaded_at": "2026-02-27 09:21:43.169468Z",
       "sha": "2e2e33d85817844bb8922fc6c87583c898f61ec5"
     },
-    "primis-covid19-vacc-uptake-ckd_cov.csv": {
-      "id": "primis-covid19-vacc-uptake/ckd_cov/0a7765c1",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/ckd_cov/0a7765c1/",
-      "downloaded_at": "2026-02-27 09:21:43.506909Z",
-      "sha": "b74d3cdbeda3ccbef212135bbb02871686177af1"
-    },
     "primis-covid19-vacc-uptake-cld.csv": {
       "id": "primis-covid19-vacc-uptake/cld/2386d8f6",
       "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/cld/2386d8f6/",
       "downloaded_at": "2026-02-27 09:21:43.627960Z",
       "sha": "5749bbf6646310f435fa029dac659ba4274e1d81"
-    },
-    "primis-covid19-vacc-uptake-diab.csv": {
-      "id": "primis-covid19-vacc-uptake/diab/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/diab/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:43.771226Z",
-      "sha": "545f7a1395c5f96a0c7c398e94e021acff38a217"
-    },
-    "primis-covid19-vacc-uptake-dmres.csv": {
-      "id": "primis-covid19-vacc-uptake/dmres/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/dmres/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:43.867941Z",
-      "sha": "57682a6345da78472609f01f1ca065ace27fcb43"
-    },
-    "primis-covid19-vacc-uptake-addis_cod.csv": {
-      "id": "primis-covid19-vacc-uptake/addis_cod/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/addis_cod/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:43.976225Z",
-      "sha": "2de1940c7e1c2e933dd2155fe5795c4ffefa4863"
-    },
-    "primis-covid19-vacc-uptake-gdiab_cod.csv": {
-      "id": "primis-covid19-vacc-uptake/gdiab_cod/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/gdiab_cod/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:44.062773Z",
-      "sha": "bec8383553f7452c6bf9389e6e73830a1333cc76"
-    },
-    "primis-covid19-vacc-uptake-preg.csv": {
-      "id": "primis-covid19-vacc-uptake/preg/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/preg/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:44.232734Z",
-      "sha": "9851e52a2132beb0a6faed6b015fdf3232641d42"
-    },
-    "primis-covid19-vacc-uptake-pregdel.csv": {
-      "id": "primis-covid19-vacc-uptake/pregdel/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/pregdel/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:44.744947Z",
-      "sha": "eba07c847335a6bd24c20d9973dc7f20b35868fd"
-    },
-    "primis-covid19-vacc-uptake-smhres.csv": {
-      "id": "primis-covid19-vacc-uptake/smhres/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/smhres/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:44.838638Z",
-      "sha": "d6f6c5495cf765eb721464361e20b46fe23632b9"
     },
     "primis-covid19-vacc-uptake-sev_mental.csv": {
       "id": "primis-covid19-vacc-uptake/sev_mental/v2.5",
@@ -276,18 +210,6 @@
       "downloaded_at": "2026-02-27 09:21:45.922846Z",
       "sha": "d16a553f0b1906a1ab271d4a30cd952917ae16d5"
     },
-    "primis-covid19-vacc-uptake-immrx.csv": {
-      "id": "primis-covid19-vacc-uptake/immrx/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/immrx/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:46.160779Z",
-      "sha": "3ee06176c1949ea4322904562d9436c2d005ab66"
-    },
-    "primis-covid19-vacc-uptake-immunosuppression-admin-codes.csv": {
-      "id": "primis-covid19-vacc-uptake/immunosuppression-admin-codes/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/immunosuppression-admin-codes/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:46.264840Z",
-      "sha": "9574df184e685339849cc2bb6b68b3c3e3b1f949"
-    },
     "primis-covid19-vacc-uptake-dxt_chemo_cod.csv": {
       "id": "primis-covid19-vacc-uptake/dxt_chemo_cod/v2.5",
       "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/dxt_chemo_cod/v2.5/",
@@ -299,18 +221,6 @@
       "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/spln_cov/v2.5/",
       "downloaded_at": "2026-02-27 09:21:46.486688Z",
       "sha": "92c30f87699830987ab813a9c23e86a7972c5fda"
-    },
-    "primis-covid19-vacc-uptake-bmi.csv": {
-      "id": "primis-covid19-vacc-uptake/bmi/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/bmi/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:46.580100Z",
-      "sha": "6e96c04ee1a647905be2b410fa2c33d770576bf0"
-    },
-    "primis-covid19-vacc-uptake-bmi_stage.csv": {
-      "id": "primis-covid19-vacc-uptake/bmi_stage/v2.5",
-      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/bmi_stage/v2.5/",
-      "downloaded_at": "2026-02-27 09:21:46.665725Z",
-      "sha": "7fd744bb94c1789632247a3fc1780910f421b172"
     },
     "primis-covid19-vacc-uptake-sev_obesity.csv": {
       "id": "primis-covid19-vacc-uptake/sev_obesity/v2.5",
@@ -324,17 +234,11 @@
       "downloaded_at": "2026-02-27 09:21:47.089040Z",
       "sha": "dad8c8af1247ecdbe3b4cb6291ca9284edd27883"
     },
-    "opensafely-covid-identification.csv": {
-      "id": "opensafely/covid-identification/7bbfd8eb",
-      "url": "https://www.opencodelists.org/codelist/opensafely/covid-identification/7bbfd8eb/",
-      "downloaded_at": "2026-02-27 11:01:54.092192Z",
-      "sha": "124db6929439379b7dacd55ba26ae4f2ed9370bc"
-    },
-    "opensafely-covid-19-identification-primary-care.csv": {
-      "id": "opensafely/covid-19-identification-primary-care/507a5797",
-      "url": "https://www.opencodelists.org/codelist/opensafely/covid-19-identification-primary-care/507a5797/",
-      "downloaded_at": "2026-02-27 11:01:54.201011Z",
-      "sha": "6fe9ce480caab486bbba9e6a6b4b8e5ae94c4ace"
+    "primis-covid19-vacc-uptake-longres.csv": {
+      "id": "primis-covid19-vacc-uptake/longres/v2.5",
+      "url": "https://www.opencodelists.org/codelist/primis-covid19-vacc-uptake/longres/v2.5/",
+      "downloaded_at": "2026-04-09 15:21:16.223177Z",
+      "sha": "8b5a59338b209bc8dab506364879dead40f1de0c"
     }
   }
 }

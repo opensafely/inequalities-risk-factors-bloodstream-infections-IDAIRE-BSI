@@ -1,0 +1,32 @@
+code,term
+91302008,Sepsis
+10001005,Bacterial sepsis
+5758002,Bacteremia
+238150007,Septicemia
+76571007,Septic shock
+238149007,Systemic inflammatory response syndrome
+448813000,Sepsis caused by Staphylococcus aureus
+428763004,Bacteremia caused by Staphylococcus aureus
+127191000119103,Sepsis caused by methicillin resistant Staphylococcus aureus
+423949007,Sepsis caused by Escherichia coli
+56049003,Sepsis caused by Streptococcus group A
+6415009,Sepsis caused by Streptococcus group B
+9861002,Pneumococcal septicemia
+860806006,Bacteremia caused by Gram-negative bacteria
+860805005,Bacteremia caused by Gram-positive bacteria
+206371009,Neonatal bacterial sepsis
+206385004,Neonatal septicemia
+36955009,Neonatal sepsis due to Streptococcus group B
+609489009,Sepsis caused by Klebsiella
+448417001,Sepsis caused by Pseudomonas
+281158006,Septicemia - Loss of Vascular Tone
+127121000119102,Sepsis caused by coagulase negative Staphylococcus
+127231000119100,Sepsis caused by anaerobic bacteria
+127351000119109,Sepsis caused by fungus
+371070003,Disseminated fungal infection
+41725005,Candida sepsis
+312092008,Meningococcal septicemia
+409802009,Clostridial sepsis
+426136000,Delayed septic shock
+111800006,Urosepsis
+25774006,Puerperal sepsis
