@@ -43,6 +43,7 @@ from analysis.codelists import (
     smoking_unclear_codes,
     care_home_codes,
     antibiotic_codes,
+    abx_class_codelists,
 )
 
 # --- Import variable helpers ---
@@ -67,8 +68,10 @@ from analysis.variable_lib import (
     get_covid_hospital_before,
     get_first_covid_hospital_date,
     get_covid_within_6w,
-    has_antibiotic_past_month,
-    get_antibiotic_category_past_year,
+    has_abx_6w,
+    get_abx_prior_year_cat,
+    get_abx_classes_6w,
+    get_abx_classes_prior_year,
 )
 
 # --- Import clinical risk group definitions ---
@@ -312,11 +315,13 @@ dataset.covid_6w = get_covid_within_6w(covid_primary_care_codes, index_date)
 
 
 # =====================================================================
-# ANTIBIOTIC PRESCRIBING
+# ANTIBIOTIC PRESCRIBING (4 variables)
 # =====================================================================
-dataset.abx_past_month = has_antibiotic_past_month(antibiotic_codes, index_date)
-dataset.abx_past_year_cat = get_antibiotic_category_past_year(
-    antibiotic_codes, index_date
+dataset.abx_6w = has_abx_6w(antibiotic_codes, index_date)
+dataset.abx_prior_year_cat = get_abx_prior_year_cat(antibiotic_codes, index_date)
+dataset.abx_classes_6w = get_abx_classes_6w(abx_class_codelists, index_date)
+dataset.abx_classes_prior_year = get_abx_classes_prior_year(
+    abx_class_codelists, index_date
 )
 
 

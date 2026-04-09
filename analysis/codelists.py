@@ -269,10 +269,26 @@ learndis_codes = codelist_from_csv(
 
 
 # =====================================================================
-# ANTIBIOTIC PRESCRIBING CODELIST (DMD)
+# ANTIBIOTIC PRESCRIBING CODELISTS (DMD)
 # =====================================================================
 
+# All antibiotics (for frequency counts)
 antibiotic_codes = codelist_from_csv(
     "codelists/user-BillyZhongUOM-antibiotic_prescribing_dmd_v2026.csv",
     column="code",
 )
+
+# Per-class codelists (for distinct class counts)
+ABX_CLASS_NAMES = [
+    "penicillins", "cephalosporins", "macrolides", "fluoroquinolones",
+    "tetracyclines", "aminoglycosides", "carbapenems", "glycopeptides",
+    "nitroimidazoles", "sulfonamides_trimethoprim", "nitrofurantoin", "other",
+]
+
+abx_class_codelists = {
+    cls: codelist_from_csv(
+        f"codelists/user-BillyZhongUOM-abx_{cls}.csv",
+        column="code",
+    )
+    for cls in ABX_CLASS_NAMES
+}

@@ -432,57 +432,44 @@ def get_covid_within_6w(covid_primary_care_codelist, index_date):
 
 # =====================================================================
 # ANTIBIOTIC PRESCRIBING VARIABLES
+#
+# 4 variables, 2 non-overlapping windows:
+#   Recent:    [index - 6 weeks, index - 1 day]
+#   Prior year: [index - 6 weeks - 1 year, index - 6 weeks - 1 day]
 # =====================================================================
 
-def has_antibiotic_past_month(antibiotic_codelist, index_date):
-    """
-    Return True if the patient had any antibiotic prescription in
-    the 1 month before the index date, EXCLUDING the index date itself
-    (to avoid capturing treatment for the index BSI).
-    Window: [index_date - 1 month, index_date - 1 day]
-    """
-    from ehrql import months, days
+def _abx_in_window(antibiotic_codelist, start, end):
+    """Helper: medications matching codelist within [start, end]."""
     return (
-        medications.where(
-            medications.dmd_code.is_in(antibiotic_codelist)
-        )
-        .where(
-            medications.date.is_on_or_between(
-                index_date - months(1),
-                index_date - days(1),
-            )
-        )
-        .exists_for_patient()
+        medications.where(medications.dmd_code.is_in(antibiotic_codelist))
+        .where(medications.date.is_on_or_between(start, end))
     )
 
 
-def get_antibiotic_count_past_year(antibiotic_codelist, index_date):
-    """
-    Count antibiotic prescriptions in the year BEFORE the recent month.
-    Window: [index_date - 13 months, index_date - 1 month - 1 day]
-    No overlap with the 1-month window.
-    """
-    from ehrql import months, days, years
-    return (
-        medications.where(
-            medications.dmd_code.is_in(antibiotic_codelist)
-        )
-        .where(
-            medications.date.is_on_or_between(
-                index_date - months(1) - years(1),
-                index_date - months(1) - days(1),
-            )
-        )
-        .count_for_patient()
-    )
+def has_abx_6w(antibiotic_codelist, index_date):
+    """Any antibiotic in the 6 weeks before index (excl index day). Yes/No."""
+    from ehrql import days
+    return _abx_in_window(
+        antibiotic_codelist,
+        index_date - days(42),
+        index_date - days(1),
+    ).exists_for_patient()
 
 
-def get_antibiotic_category_past_year(antibiotic_codelist, index_date):
-    """
-    Categorise the number of antibiotic prescriptions in the year
-    before the recent month into: "0", "1", "2-3", "4+".
-    """
-    count = get_antibiotic_count_past_year(antibiotic_codelist, index_date)
+def get_abx_prior_year_count(antibiotic_codelist, index_date):
+    """Count of antibiotic prescriptions in the year before the 6-week window.
+    Window: [index - 6w - 1yr, index - 6w - 1d]. No overlap with 6w window."""
+    from ehrql import days, years
+    return _abx_in_window(
+        antibiotic_codelist,
+        index_date - days(42) - years(1),
+        index_date - days(43),
+    ).count_for_patient()
+
+
+def get_abx_prior_year_cat(antibiotic_codelist, index_date):
+    """Categorise prior-year antibiotic count: 0 / 1 / 2-3 / 4+."""
+    count = get_abx_prior_year_count(antibiotic_codelist, index_date)
     return case(
         when(count == 0).then("0"),
         when(count == 1).then("1"),
@@ -490,3 +477,34 @@ def get_antibiotic_category_past_year(antibiotic_codelist, index_date):
         when(count >= 4).then("4+"),
         otherwise="0",
     )
+
+
+def get_abx_classes_6w(abx_class_codelists, index_date):
+    """Count of distinct antibiotic classes in the 6-week window.
+    Each class is a boolean (any prescription in that class) → sum."""
+    from ehrql import days
+    start = index_date - days(42)
+    end = index_date - days(1)
+    count = None
+    for cls_codelist in abx_class_codelists.values():
+        has_cls = _abx_in_window(cls_codelist, start, end).exists_for_patient()
+        if count is None:
+            count = has_cls.as_int()
+        else:
+            count = count + has_cls.as_int()
+    return count
+
+
+def get_abx_classes_prior_year(abx_class_codelists, index_date):
+    """Count of distinct antibiotic classes in the prior-year window."""
+    from ehrql import days, years
+    start = index_date - days(42) - years(1)
+    end = index_date - days(43)
+    count = None
+    for cls_codelist in abx_class_codelists.values():
+        has_cls = _abx_in_window(cls_codelist, start, end).exists_for_patient()
+        if count is None:
+            count = has_cls.as_int()
+        else:
+            count = count + has_cls.as_int()
+    return count

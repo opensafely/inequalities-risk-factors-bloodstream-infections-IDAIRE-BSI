@@ -40,6 +40,7 @@ from analysis.codelists import (
     smoking_unclear_codes,
     care_home_codes,
     antibiotic_codes,
+    abx_class_codelists,
 )
 
 # --- Import variable helpers ---
@@ -67,9 +68,11 @@ from analysis.variable_lib import (
     get_first_covid_hospital_date,
     # COVID-19 — 6-week window
     get_covid_within_6w,
-    # Antibiotic prescribing
-    has_antibiotic_past_month,
-    get_antibiotic_category_past_year,
+    # Antibiotic prescribing (4 variables)
+    has_abx_6w,
+    get_abx_prior_year_cat,
+    get_abx_classes_6w,
+    get_abx_classes_prior_year,
 )
 
 # --- Import clinical risk group definitions ---
@@ -307,16 +310,23 @@ dataset.covid_6w = get_covid_within_6w(covid_primary_care_codes, index_date)
 
 
 # =====================================================================
-# ANTIBIOTIC PRESCRIBING
+# ANTIBIOTIC PRESCRIBING (4 variables)
+# Recent window:     [index - 6 weeks, index - 1 day]
+# Prior year window: [index - 6w - 1yr, index - 6w - 1 day]
 # =====================================================================
 
-# Any antibiotic in the 1 month before index date
-dataset.abx_past_month = has_antibiotic_past_month(antibiotic_codes, index_date)
+# 1. Frequency: any antibiotic in past 6 weeks (yes/no)
+dataset.abx_6w = has_abx_6w(antibiotic_codes, index_date)
 
-# Number of prescriptions from (index - 13 months) to (index - 1 month),
-# categorised as "0", "1", "2-3", "4+"
-dataset.abx_past_year_cat = get_antibiotic_category_past_year(
-    antibiotic_codes, index_date
+# 2. Frequency: count in prior year, categorised (0/1/2-3/4+)
+dataset.abx_prior_year_cat = get_abx_prior_year_cat(antibiotic_codes, index_date)
+
+# 3. Types: distinct antibiotic classes in past 6 weeks
+dataset.abx_classes_6w = get_abx_classes_6w(abx_class_codelists, index_date)
+
+# 4. Types: distinct antibiotic classes in prior year
+dataset.abx_classes_prior_year = get_abx_classes_prior_year(
+    abx_class_codelists, index_date
 )
 
 
