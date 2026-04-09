@@ -60,6 +60,7 @@ df <- df %>%
              covid_sgss_before_bsi, covid_primary_care_before_bsi,
              covid_hospital_before_bsi, covid_any_before_bsi,
              covid_6w,
+             abx_past_month,
              has_migration_code, has_migration_code_yamina,
              has_english_proficiency_code,
              death_within_30_days, death_within_90_days, death_within_365_days),
@@ -213,6 +214,7 @@ binary_vars <- tribble(
   "covid_primary_care_before_bsi","COVID primary care code before BSI",
   "covid_hospital_before_bsi",   "COVID hospital code before BSI",
   "covid_6w",                    "COVID-19 within 6 weeks of BSI",
+  "abx_past_month",              "Antibiotic in past month",
   "death_within_30_days",        "30-day mortality",
   "death_within_90_days",        "90-day mortality",
   "death_within_365_days",       "365-day mortality",
@@ -234,6 +236,9 @@ mm_summary <- tibble(
 )
 mm_band_tbl <- summarise_categorical(df, "multimorbidity_band", "Multimorbidity band")
 
+# Antibiotic use in past year (categorical)
+abx_year_tbl <- summarise_categorical(df, "abx_past_year_cat", "Antibiotics in past year")
+
 # Combine Table 1
 table1 <- bind_rows(
   tibble(variable = "Total N", level = "", value = as.character(round5(total_n))),
@@ -246,7 +251,8 @@ table1 <- bind_rows(
   period_tbl,
   mm_summary,
   mm_band_tbl,
-  binary_tbl
+  binary_tbl,
+  abx_year_tbl
 )
 
 write_csv(table1, "output/tables/table1_overall.csv")
