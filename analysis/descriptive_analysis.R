@@ -444,12 +444,17 @@ ggsave("output/figures/fig_cases_by_year.png", p1,
 
 
 # --- Figure 2: Monthly trend ---
-monthly <- df %>%
+monthly_counts <- df %>%
   mutate(year_month = as.Date(paste0(index_year, "-",
                                       sprintf("%02d", index_month), "-01"))) %>%
   count(year_month) %>%
-  mutate(n = sdc_count(n)) %>%
-  filter(!is.na(n))
+  mutate(n = sdc_count(n))
+
+# Underlying data for output-check reviewer (same SDC as the figure)
+write_csv(monthly_counts, "output/tables/data_cases_by_year_month.csv",
+          na = "[REDACTED]")
+
+monthly <- monthly_counts %>% filter(!is.na(n))
 
 p2 <- ggplot(monthly, aes(x = year_month, y = n)) +
   geom_line(colour = "#2c7fb8", linewidth = 0.8) +
@@ -476,16 +481,17 @@ ggsave("output/figures/fig_cases_by_year_month.png", p2,
 
 
 # --- Figure 3: Age distribution (SDC-compliant) ---
-age_binned <- df %>%
+age_counts <- df %>%
   mutate(age_bin = cut(age, breaks = seq(0, 110, by = 5), right = FALSE,
                        labels = paste0(seq(0, 105, by = 5), "-", seq(4, 109, by = 5)))) %>%
   count(age_bin) %>%
-  mutate(
-    n_raw = n,
-    n = sdc_count(n_raw)
-  ) %>%
-  filter(!is.na(n)) %>%
-  select(-n_raw)
+  mutate(n = sdc_count(n))
+
+# Underlying data for output-check reviewer (same SDC as the figure)
+write_csv(age_counts, "output/tables/data_age_distribution.csv",
+          na = "[REDACTED]")
+
+age_binned <- age_counts %>% filter(!is.na(n))
 
 p3 <- ggplot(age_binned, aes(x = age_bin, y = n)) +
   geom_col(fill = "#2c7fb8", alpha = 0.8) +
@@ -548,9 +554,15 @@ ggsave("output/figures/fig_comorbidity_prevalence.png", p4,
 
 
 # --- Figure 5: Region distribution ---
-region_data <- df %>%
+region_counts <- df %>%
   count(region) %>%
-  mutate(n = sdc_count(n)) %>%
+  mutate(n = sdc_count(n))
+
+# Underlying data for output-check reviewer (same SDC as the figure)
+write_csv(region_counts, "output/tables/data_region_distribution.csv",
+          na = "[REDACTED]")
+
+region_data <- region_counts %>%
   filter(!is.na(n)) %>%
   mutate(region = fct_reorder(region, n))
 
@@ -568,10 +580,16 @@ ggsave("output/figures/fig_region_distribution.png", p5,
 
 
 # --- Figure 6: Ethnicity distribution ---
-eth_data <- df %>%
+eth_counts <- df %>%
   filter(!is.na(ethnicity6) & ethnicity6 != "Missing") %>%
   count(ethnicity6) %>%
-  mutate(n = sdc_count(n)) %>%
+  mutate(n = sdc_count(n))
+
+# Underlying data for output-check reviewer (same SDC as the figure)
+write_csv(eth_counts, "output/tables/data_ethnicity_distribution.csv",
+          na = "[REDACTED]")
+
+eth_data <- eth_counts %>%
   filter(!is.na(n)) %>%
   mutate(ethnicity6 = fct_reorder(ethnicity6, n))
 

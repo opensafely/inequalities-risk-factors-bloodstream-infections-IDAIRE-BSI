@@ -3,6 +3,7 @@ version: '5.0'
 actions:
   generate_dataset:
     run: ehrql:v1 generate-dataset analysis/dataset_definition.py
+         --dummy-tables dummy_tables
          --output output/dataset.csv.gz
     outputs:
       highly_sensitive:
@@ -22,6 +23,7 @@ actions:
   # Step 1b: Combined dataset (ICD-10 hospital + SNOMED primary care BSI)
   generate_dataset_combined:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_combined.py
+         --dummy-tables dummy_tables
          --output output/dataset_combined.csv.gz
     outputs:
       highly_sensitive:
@@ -38,6 +40,10 @@ actions:
         table_mortality: output/tables/table_mortality.csv
         table_amr: output/tables/table_amr_codes.csv
         table_covid: output/tables/table_covid_status.csv
+        data_monthly: output/tables/data_cases_by_year_month.csv
+        data_age: output/tables/data_age_distribution.csv
+        data_ethnicity: output/tables/data_ethnicity_distribution.csv
+        data_region: output/tables/data_region_distribution.csv
         fig_annual: output/figures/fig_cases_by_year.png
         fig_monthly: output/figures/fig_cases_by_year_month.png
         fig_age: output/figures/fig_age_distribution.png
@@ -59,6 +65,9 @@ actions:
         table_amr: output/tables_combined/table_amr_codes.csv
         table_covid: output/tables_combined/table_covid_status.csv
         table_source: output/tables_combined/table_bsi_source.csv
+        data_age: output/tables_combined/data_age_distribution.csv
+        data_ethnicity: output/tables_combined/data_ethnicity_distribution.csv
+        data_region: output/tables_combined/data_region_distribution.csv
         fig_annual: output/figures_combined/fig_cases_by_year.png
         fig_monthly: output/figures_combined/fig_cases_by_year_month.png
         fig_age: output/figures_combined/fig_age_distribution.png
@@ -72,6 +81,7 @@ actions:
   # Step 3: Measures (monthly BSI rates per registered population)
   generate_measures:
     run: ehrql:v1 generate-measures analysis/measures_definition.py
+         --dummy-tables dummy_tables
          --output output/measures/:csv
     outputs:
       moderately_sensitive:
@@ -86,6 +96,7 @@ actions:
   # Step 4: Control cohort (no-BSI population for matching)
   generate_controls:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_controls.py
+         --dummy-tables dummy_tables
          --output output/dataset_controls.csv.gz
     outputs:
       highly_sensitive:
