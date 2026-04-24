@@ -15,7 +15,7 @@
 # Study period: 2017-01-01 to 2025-12-31
 ######################################################################
 
-from ehrql import create_dataset, case, when, days, years, claim_permissions
+from ehrql import create_dataset, case, when, days, years, minimum_of, claim_permissions
 from ehrql.tables.tpp import (
     patients,
     practice_registrations,
@@ -32,7 +32,6 @@ from analysis.codelists import (
     ethnicity6_codes,
     ethnicity16_codes,
     migration_codes,
-    migration_codes_yamina,
     english_proficiency_codes,
     covid_icd10_codes,
     covid_primary_care_codes,
@@ -82,7 +81,6 @@ from analysis.clinical_risk_grps import (
     has_alcohol_problems,
     has_atrial_fibrillation,
     has_cancer,
-    has_ckd,
     has_dementia,
     has_diabetes,
     has_epilepsy,
@@ -191,11 +189,16 @@ has_1yr_registration = (
     .exists_for_patient()
 )
 
+# Combined death date (earliest of GP and ONS). Defined here so the
+# population filter below uses ONS-aware eligibility rather than
+# GP-only. `minimum_of` disregards nulls unless all inputs are null.
+death_date = minimum_of(patients.date_of_death, ons_deaths.date)
+
 dataset.define_population(
     has_hospital_sepsis
     & has_1yr_registration
     & patients.date_of_birth.is_on_or_before(study_end_date)
-    & (patients.date_of_death.is_after(study_start_date) | patients.date_of_death.is_null())
+    & (death_date.is_after(study_start_date) | death_date.is_null())
 )
 
 
@@ -208,6 +211,79 @@ dataset.sepsis_primary_diagnosis = first_sepsis.primary_diagnosis
 dataset.sepsis_admission_date = first_sepsis.admission_date
 dataset.sepsis_discharge_date = first_sepsis.discharge_date
 dataset.sepsis_discharge_destination = first_sepsis.discharge_destination
+
+# -------------------------------------------------------------------
+# AMR U82 / U83 subcode flags (on the index spell's all_diagnoses).
+# Each flag is True if that specific resistance code appears in the
+# index BSI episode, regardless of whether other AMR codes also fire.
+# Round 3 `table_amr_subcodes.csv` is built by summing these flags
+# within the resistant subset (has_amr == True).
+# -------------------------------------------------------------------
+dataset.amr_u820_penicillin = first_sepsis.all_diagnoses.contains("U820")
+dataset.amr_u821_methicillin = first_sepsis.all_diagnoses.contains("U821")
+dataset.amr_u822_esbl = first_sepsis.all_diagnoses.contains("U822")
+dataset.amr_u828_other_betalactam = first_sepsis.all_diagnoses.contains("U828")
+dataset.amr_u829_betalactam_unspec = first_sepsis.all_diagnoses.contains("U829")
+dataset.amr_u830_vancomycin = first_sepsis.all_diagnoses.contains("U830")
+dataset.amr_u831_vanco_related = first_sepsis.all_diagnoses.contains("U831")
+dataset.amr_u832_quinolones = first_sepsis.all_diagnoses.contains("U832")
+dataset.amr_u837_multiple = first_sepsis.all_diagnoses.contains("U837")
+dataset.amr_u838_other_single = first_sepsis.all_diagnoses.contains("U838")
+dataset.amr_u839_unspec = first_sepsis.all_diagnoses.contains("U839")
+
+
+# -------------------------------------------------------------------
+# Community- vs hospital-acquired BSI — PROXY classification only.
+# TPP APCS is spell-level; per-day diagnosis dates are not exposed,
+# so the strict "BSI diagnosis <=2 days from admission" definition
+# cannot be implemented. This proxy uses primary-vs-secondary
+# diagnosis position and admission method as a substitute:
+#   - community: BSI is the primary diagnosis of the index spell
+#   - hospital:  elective admission with BSI only in secondary dx
+#   - unknown:   emergency admission with BSI only in secondary dx
+#                (could be either CA delayed coding or HA)
+# Use as a sensitivity / exploratory stratum, NOT as a primary CA/HA
+# split in the manuscript.
+# Admission-method NHS data dictionary codes:
+#   11/12/13 = elective; 21-25/28/2A/2B/2D = emergency.
+# -------------------------------------------------------------------
+sepsis_in_primary_diagnosis = first_sepsis.primary_diagnosis.is_in(
+    sepsis_icd10_codes
+)
+sepsis_in_any_diagnosis = first_sepsis.all_diagnoses.contains_any_of(
+    sepsis_icd10_codes
+)
+
+is_elective_admission = first_sepsis.admission_method.is_in(
+    ["11", "12", "13"]
+)
+is_emergency_admission = first_sepsis.admission_method.is_in(
+    ["21", "22", "23", "24", "25", "28", "2A", "2B", "2D"]
+)
+
+dataset.bsi_acquisition_proxy = case(
+    when(sepsis_in_primary_diagnosis).then("community"),
+    when(is_elective_admission
+         & sepsis_in_any_diagnosis
+         & ~sepsis_in_primary_diagnosis).then("hospital"),
+    when(is_emergency_admission
+         & sepsis_in_any_diagnosis
+         & ~sepsis_in_primary_diagnosis).then("unknown"),
+    otherwise="unknown",
+)
+
+dataset.bsi_acquisition_basis = case(
+    when(sepsis_in_primary_diagnosis).then("primary_diagnosis"),
+    when(is_elective_admission
+         & sepsis_in_any_diagnosis
+         & ~sepsis_in_primary_diagnosis).then("elective_secondary_diagnosis"),
+    when(is_emergency_admission
+         & sepsis_in_any_diagnosis
+         & ~sepsis_in_primary_diagnosis).then("emergency_secondary_diagnosis"),
+    otherwise="unknown",
+)
+
+dataset.sepsis_admission_method = first_sepsis.admission_method
 
 
 # =====================================================================
@@ -227,7 +303,6 @@ dataset.ethnicity_sus = get_ethnicity_sus()
 # INEQUALITY VARIABLES
 # =====================================================================
 dataset.has_migration_code = has_migration_code(migration_codes, index_date)
-dataset.has_migration_code_yamina = has_migration_code(migration_codes_yamina, index_date)
 dataset.has_english_proficiency_code = has_english_proficiency_code(
     english_proficiency_codes, index_date
 )
@@ -250,7 +325,6 @@ dataset.copd = has_copd(index_date)
 dataset.alcohol_problems = has_alcohol_problems(index_date)
 dataset.atrial_fibrillation = has_atrial_fibrillation(index_date)
 dataset.cancer = has_cancer(index_date)
-dataset.ckd = has_ckd(index_date)
 dataset.dementia = has_dementia(index_date)
 dataset.diabetes = has_diabetes(index_date)
 dataset.epilepsy = has_epilepsy(index_date)
@@ -374,18 +448,23 @@ dataset.index_month = index_date.month
 # =====================================================================
 # MORTALITY — All-cause
 # =====================================================================
-dataset.date_of_death = patients.date_of_death
-dataset.ons_date_of_death = ons_deaths.date
+# `death_date` (earliest of GP and ONS) is defined above, just before
+# `dataset.define_population`, so that the population filter uses the
+# same ONS-aware date as the mortality flags. `minimum_of` ignores
+# nulls unless all inputs are null.
+dataset.date_of_death = patients.date_of_death  # GP source, retained for audit
+dataset.ons_date_of_death = ons_deaths.date     # ONS source, retained for audit
+dataset.death_date = death_date                 # earliest available (used for flags)
 
-dataset.death_within_30_days = patients.date_of_death.is_on_or_between(
+dataset.death_within_30_days = death_date.is_on_or_between(
     index_date,
     index_date + days(30),
 )
-dataset.death_within_90_days = patients.date_of_death.is_on_or_between(
+dataset.death_within_90_days = death_date.is_on_or_between(
     index_date,
     index_date + days(90),
 )
-dataset.death_within_365_days = patients.date_of_death.is_on_or_between(
+dataset.death_within_365_days = death_date.is_on_or_between(
     index_date,
     index_date + days(365),
 )

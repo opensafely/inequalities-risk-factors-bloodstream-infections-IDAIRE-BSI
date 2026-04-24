@@ -6,7 +6,8 @@
 #     - table1_overall.csv          (Table 1: demographics + comorbidities)
 #     - table1_by_period.csv        (Table 1 stratified by COVID period)
 #     - table_mortality.csv         (Mortality summary)
-#     - table_amr_codes.csv         (AMR code frequency)
+#     - table_sepsis_primary_dx.csv (Primary ICD-10 diagnosis frequency
+#                                     among resistant BSI cases)
 #     - table_covid_status.csv      (COVID-19 status summary)
 #
 #   Figures:
@@ -48,7 +49,7 @@ df <- df %>%
            as.integer),
     # imd_quintile kept as character: values are "1 (most deprived)", "2", ..., "5 (least deprived)", "unknown"
     across(c(has_amr,
-             copd, alcohol_problems, atrial_fibrillation, cancer, ckd,
+             copd, alcohol_problems, atrial_fibrillation, cancer,
              dementia, diabetes, epilepsy, heart_failure, ibs,
              psychosis_bipolar, anxiety_depression, chd, stroke_tia,
              connective_tissue_disorder, hearing_loss,
@@ -64,8 +65,13 @@ df <- df %>%
              care_home,
              housebound, pad, vte, organ_transplant, ibd, ra,
              parkinsons, hiv, osteoporosis, hypothyroidism,
-             has_migration_code, has_migration_code_yamina,
+             has_migration_code,
              has_english_proficiency_code,
+             amr_u820_penicillin, amr_u821_methicillin, amr_u822_esbl,
+             amr_u828_other_betalactam, amr_u829_betalactam_unspec,
+             amr_u830_vancomycin, amr_u831_vanco_related,
+             amr_u832_quinolones, amr_u837_multiple,
+             amr_u838_other_single, amr_u839_unspec,
              death_within_30_days, death_within_90_days, death_within_365_days),
            ~ . == "True" | . == "TRUE" | . == "T"),
     across(c(index_date, sepsis_admission_date,
@@ -177,6 +183,10 @@ smoking_tbl <- summarise_categorical(df, "smoking_status", "Smoking status")
 frailty_tbl <- summarise_categorical(df, "frailty", "Frailty")
 rural_urban_tbl <- summarise_categorical(df, "rural_urban", "Rural/urban")
 period_tbl <- summarise_categorical(df, "period", "COVID period")
+acquisition_tbl <- summarise_categorical(df, "bsi_acquisition_proxy",
+                                         "BSI acquisition (proxy)")
+acquisition_basis_tbl <- summarise_categorical(df, "bsi_acquisition_basis",
+                                               "BSI acquisition basis")
 
 # --- Binary variables ---
 binary_vars <- tribble(
@@ -185,7 +195,6 @@ binary_vars <- tribble(
   "alcohol_problems",            "Alcohol problems",
   "atrial_fibrillation",         "Atrial fibrillation",
   "cancer",                      "Cancer",
-  "ckd",                         "Chronic kidney disease",
   "dementia",                    "Dementia",
   "diabetes",                    "Diabetes",
   "epilepsy",                    "Epilepsy",
@@ -210,7 +219,6 @@ binary_vars <- tribble(
   "severe_obesity",              "Severe obesity",
   "learning_disability",         "Learning disability",
   "has_migration_code",          "Migration code recorded",
-  "has_migration_code_yamina",   "Migration code (Yamina)",
   "has_english_proficiency_code","English proficiency code",
   "covid_any_before_bsi",        "Any COVID-19 before BSI",
   "covid_sgss_before_bsi",       "SGSS positive test before BSI",
@@ -268,6 +276,8 @@ table1 <- bind_rows(
   rural_urban_tbl,
   region_tbl,
   period_tbl,
+  acquisition_tbl,
+  acquisition_basis_tbl,
   mm_summary,
   mm_band_tbl,
   binary_tbl,
@@ -302,13 +312,21 @@ table1_by_period <- df %>%
       summarise_categorical(d, "sex", "Sex"),
       summarise_categorical(d, "ethnicity6", "Ethnicity"),
       summarise_categorical(d, "imd_quintile", "IMD quintile"),
+      summarise_categorical(d, "frailty", "Frailty"),
+      summarise_categorical(d, "abx_prior_year_cat", "Antibiotics in prior year"),
+      summarise_categorical(d, "bsi_acquisition_proxy",
+                            "BSI acquisition (proxy)"),
     )
 
-    # Key binary outcomes
-    key_binary <- c("hypertension", "diabetes", "ckd", "copd",
+    # Key binary outcomes (extended for Round 3)
+    key_binary <- c("has_amr",
+                    "hypertension", "diabetes", "ckd35", "copd",
                     "heart_failure", "cancer", "dementia",
+                    "abx_6w",
+                    "care_home", "has_migration_code",
                     "covid_any_before_bsi", "covid_6w",
-                    "death_within_30_days", "death_within_90_days")
+                    "death_within_30_days", "death_within_90_days",
+                    "death_within_365_days")
 
     bin_rows <- map_dfr(key_binary, function(v) {
       summarise_binary(d, v, v)
@@ -356,12 +374,16 @@ cat("  Saved table_mortality.csv\n")
 
 
 # =====================================================================
-# TABLE: AMR CODE FREQUENCY
+# TABLE: PRIMARY ICD-10 DIAGNOSIS FREQUENCY (resistant cases only)
 # =====================================================================
+# Note: this tabulates the primary ICD-10 diagnosis of the resistant-
+# BSI index admission, NOT the U82/U83 AMR subcode breakdown. The
+# U82/U83 subcode breakdown is produced in a separate table once the
+# dataset definition emits per-subcode flags (Round 3 scope).
 
-cat("Generating AMR code table...\n")
+cat("Generating primary-diagnosis table (resistant cases)...\n")
 
-amr_tbl <- df %>%
+primary_dx_tbl <- df %>%
   filter(has_amr) %>%
   count(sepsis_primary_diagnosis) %>%
   mutate(
@@ -372,8 +394,48 @@ amr_tbl <- df %>%
   select(-n_raw) %>%
   arrange(desc(n))
 
-write_csv(amr_tbl, "output/tables/table_amr_codes.csv")
-cat("  Saved table_amr_codes.csv\n")
+write_csv(primary_dx_tbl, "output/tables/table_sepsis_primary_dx.csv")
+cat("  Saved table_sepsis_primary_dx.csv\n")
+
+
+# =====================================================================
+# TABLE: AMR U82/U83 SUBCODE FREQUENCY (resistant cases only)
+# =====================================================================
+
+cat("Generating AMR U82/U83 subcode table...\n")
+
+amr_subcode_vars <- tribble(
+  ~var,                         ~code,   ~label,
+  "amr_u820_penicillin",        "U82.0", "Penicillin",
+  "amr_u821_methicillin",       "U82.1", "Methicillin",
+  "amr_u822_esbl",              "U82.2", "Extended-spectrum betalactamase (ESBL)",
+  "amr_u828_other_betalactam",  "U82.8", "Other betalactam antibiotics",
+  "amr_u829_betalactam_unspec", "U82.9", "Betalactam, unspecified",
+  "amr_u830_vancomycin",        "U83.0", "Vancomycin",
+  "amr_u831_vanco_related",     "U83.1", "Other vancomycin-related",
+  "amr_u832_quinolones",        "U83.2", "Quinolones",
+  "amr_u837_multiple",          "U83.7", "Multiple antibiotics",
+  "amr_u838_other_single",      "U83.8", "Other single specified antibiotic",
+  "amr_u839_unspec",            "U83.9", "Unspecified",
+)
+
+resistant_df <- df %>% filter(has_amr)
+n_resistant_raw <- nrow(resistant_df)
+n_resistant <- round5(n_resistant_raw)
+
+amr_subcode_tbl <- amr_subcode_vars %>%
+  mutate(
+    n_raw = map_int(var, ~ sum(resistant_df[[.x]], na.rm = TRUE)),
+    n = sdc_count(n_raw),
+    pct = ifelse(!is.na(n) & n_resistant > 0,
+                 round(100 * n / n_resistant, 1),
+                 NA_real_)
+  ) %>%
+  select(code, label, n, pct) %>%
+  arrange(desc(n))
+
+write_csv(amr_subcode_tbl, "output/tables/table_amr_subcodes.csv")
+cat("  Saved table_amr_subcodes.csv\n")
 
 
 # =====================================================================
@@ -509,7 +571,7 @@ ggsave("output/figures/fig_age_distribution.png", p3,
 
 # --- Figure 4: Comorbidity prevalence ---
 comorbidity_vars <- c(
-  "hypertension", "diabetes", "ckd", "copd", "chd", "heart_failure",
+  "hypertension", "diabetes", "ckd35", "copd", "chd", "heart_failure",
   "atrial_fibrillation", "cancer", "anxiety_depression", "dementia",
   "asthma", "stroke_tia", "hearing_loss", "epilepsy",
   "psychosis_bipolar", "ibs", "connective_tissue_disorder",
@@ -517,7 +579,7 @@ comorbidity_vars <- c(
 )
 
 comorbidity_labels <- c(
-  "Hypertension", "Diabetes", "CKD", "COPD", "CHD", "Heart failure",
+  "Hypertension", "Diabetes", "CKD stage 3-5", "COPD", "CHD", "Heart failure",
   "Atrial fibrillation", "Cancer", "Anxiety/depression", "Dementia",
   "Asthma", "Stroke/TIA", "Hearing loss", "Epilepsy",
   "Psychosis/bipolar", "IBS", "Connective tissue",

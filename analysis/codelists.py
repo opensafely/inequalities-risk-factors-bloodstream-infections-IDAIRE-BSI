@@ -61,11 +61,6 @@ migration_codes = codelist_from_csv(
     column="code",
 )
 
-migration_codes_yamina = codelist_from_csv(
-    "codelists/user-YaminaB-migration-status.csv",
-    column="code",
-)
-
 english_proficiency_codes = codelist_from_csv(
     "codelists/user-ruthcostello-english-language-proficiency.csv",
     column="code",
@@ -149,11 +144,6 @@ atrial_fibrillation_codes = codelist_from_csv(
 
 cancer_codes = codelist_from_csv(
     "codelists/bristol-multimorbidity_cancer.csv",
-    column="code",
-)
-
-ckd_codes = codelist_from_csv(
-    "codelists/bristol-multimorbidity_chronic-kidney-disease.csv",
     column="code",
 )
 

@@ -35,7 +35,6 @@ from analysis.codelists import (
     ethnicity6_codes,
     ethnicity16_codes,
     migration_codes,
-    migration_codes_yamina,
     english_proficiency_codes,
     covid_icd10_codes,
     covid_primary_care_codes,
@@ -77,7 +76,7 @@ from analysis.variable_lib import (
 # --- Import clinical risk group definitions ---
 from analysis.clinical_risk_grps import (
     has_copd, has_alcohol_problems, has_atrial_fibrillation, has_cancer,
-    has_ckd, has_dementia, has_diabetes, has_epilepsy,
+    has_dementia, has_diabetes, has_epilepsy,
     has_heart_failure, has_ibs, has_psychosis_bipolar, has_anxiety_depression,
     has_chd, has_stroke_tia, has_connective_tissue_disorder, has_hearing_loss,
     get_multimorbidity_count, get_multimorbidity_band,
@@ -179,17 +178,85 @@ primary_care_amr = (
 # =====================================================================
 index_date = minimum_of(first_hospital_bsi_date, first_primary_care_bsi_date)
 
-# Combined AMR flag: hospital AMR (from same spell) OR primary care AMR
-# (within +/- 14 days of primary care BSI event)
-has_amr = hospital_amr | primary_care_amr
-
-# BSI source classification
+# -------------------------------------------------------------------
+# Lifetime BSI-source label (any hospital / any primary-care event in
+# the study period, irrespective of timing). Retained for backward
+# compatibility and lifetime sensitivity analyses.
+# -------------------------------------------------------------------
 bsi_source = case(
     when(has_hospital_bsi & has_primary_care_bsi).then("both"),
     when(has_hospital_bsi).then("hospital_only"),
     when(has_primary_care_bsi).then("primary_care_only"),
     otherwise="unknown",
 )
+
+# -------------------------------------------------------------------
+# Index-event source: which source fired FIRST (i.e. drove the index
+# date). If only one source has a BSI, that is the index source.
+# Tie-breaking: same-day hospital and primary-care BSI events are
+# assigned to "hospital" (deliberate — hospital ICD-10 coding is the
+# more validated AMR source; U82/U83 are only defined in the hospital
+# stream). A `both_same_day` label could be added if the team wants
+# to audit that subset, but in practice it is expected to be small.
+# -------------------------------------------------------------------
+index_source = case(
+    when(has_hospital_bsi & ~has_primary_care_bsi).then("hospital"),
+    when(~has_hospital_bsi & has_primary_care_bsi).then("primary_care"),
+    when(first_hospital_bsi_date.is_on_or_before(first_primary_care_bsi_date))
+        .then("hospital"),
+    when(first_primary_care_bsi_date.is_before(first_hospital_bsi_date))
+        .then("primary_care"),
+    otherwise="unknown",
+)
+
+# -------------------------------------------------------------------
+# Same-event AMR ascertainment. AMR is counted only if it co-occurs
+# with the index event within +/- 14 days (matching the primary-care
+# AMR window already used). This prevents OR-ing an AMR signal from a
+# later hospital spell onto a much earlier primary-care-only index.
+# -------------------------------------------------------------------
+hospital_amr_any_14d = (
+    apcs.where(
+        apcs.admission_date.is_on_or_between(
+            index_date - days(14), index_date + days(14),
+        )
+    )
+    # Require BSI AND AMR in the SAME nearby spell. Without the BSI
+    # co-occurrence filter this would fire for any unrelated spell
+    # that happened to carry a U82/U83 code in the +/-14d window.
+    .where(apcs.all_diagnoses.contains_any_of(sepsis_icd10_codes))
+    .where(apcs.all_diagnoses.contains_any_of(amr_icd10_codes))
+    .exists_for_patient()
+)
+
+primary_care_amr_any_14d = (
+    clinical_events.where(
+        clinical_events.snomedct_code.is_in(amr_snomed_codes)
+    )
+    .where(
+        clinical_events.date.is_on_or_between(
+            index_date - days(14), index_date + days(14),
+        )
+    )
+    .exists_for_patient()
+)
+
+has_amr_same_event = hospital_amr_any_14d | primary_care_amr_any_14d
+
+amr_source = case(
+    when(hospital_amr_any_14d & primary_care_amr_any_14d).then("both"),
+    when(hospital_amr_any_14d).then("hospital"),
+    when(primary_care_amr_any_14d).then("primary_care"),
+    otherwise="none",
+)
+
+# -------------------------------------------------------------------
+# Legacy AMR flag (hospital first-spell OR primary-care first-event
+# +/- 14d). Retained to allow side-by-side comparison with the new
+# same-event flag in Round 3. Primary manuscript analyses should use
+# `has_amr_same_event`.
+# -------------------------------------------------------------------
+has_amr = hospital_amr | primary_care_amr
 
 
 # =====================================================================
@@ -207,11 +274,14 @@ has_1yr_registration = (
     .exists_for_patient()
 )
 
+# Combined death date (earliest of GP and ONS) for ONS-aware eligibility.
+death_date = minimum_of(patients.date_of_death, ons_deaths.date)
+
 dataset.define_population(
     has_any_bsi
     & has_1yr_registration
     & patients.date_of_birth.is_on_or_before(study_end_date)
-    & (patients.date_of_death.is_after(study_start_date) | patients.date_of_death.is_null())
+    & (death_date.is_after(study_start_date) | death_date.is_null())
 )
 
 
@@ -219,8 +289,11 @@ dataset.define_population(
 # OUTCOME / CASE VARIABLES
 # =====================================================================
 dataset.index_date = index_date
-dataset.has_amr = has_amr
-dataset.bsi_source = bsi_source
+dataset.has_amr = has_amr                         # legacy (for comparison)
+dataset.has_amr_same_event = has_amr_same_event   # preferred for Round 3+
+dataset.bsi_source = bsi_source                   # lifetime label
+dataset.index_source = index_source               # which source fired at index
+dataset.amr_source = amr_source                   # where the AMR code came from
 dataset.hospital_bsi_date = first_hospital_bsi_date
 dataset.primary_care_bsi_date = first_primary_care_bsi_date
 dataset.sepsis_primary_diagnosis = first_hospital_bsi.primary_diagnosis
@@ -243,7 +316,6 @@ dataset.ethnicity_sus = get_ethnicity_sus()
 # INEQUALITY VARIABLES
 # =====================================================================
 dataset.has_migration_code = has_migration_code(migration_codes, index_date)
-dataset.has_migration_code_yamina = has_migration_code(migration_codes_yamina, index_date)
 dataset.has_english_proficiency_code = has_english_proficiency_code(
     english_proficiency_codes, index_date
 )
@@ -266,7 +338,6 @@ dataset.copd = has_copd(index_date)
 dataset.alcohol_problems = has_alcohol_problems(index_date)
 dataset.atrial_fibrillation = has_atrial_fibrillation(index_date)
 dataset.cancer = has_cancer(index_date)
-dataset.ckd = has_ckd(index_date)
 dataset.dementia = has_dementia(index_date)
 dataset.diabetes = has_diabetes(index_date)
 dataset.epilepsy = has_epilepsy(index_date)
@@ -362,18 +433,22 @@ dataset.index_month = index_date.month
 # =====================================================================
 # MORTALITY
 # =====================================================================
-dataset.date_of_death = patients.date_of_death
-dataset.ons_date_of_death = ons_deaths.date
+# `death_date` (earliest of GP and ONS) is defined above, just before
+# `dataset.define_population`, so that population eligibility and
+# mortality flags share the same ONS-aware date.
+dataset.date_of_death = patients.date_of_death  # GP source, retained for audit
+dataset.ons_date_of_death = ons_deaths.date     # ONS source, retained for audit
+dataset.death_date = death_date                 # earliest available (used for flags)
 
-dataset.death_within_30_days = patients.date_of_death.is_on_or_between(
+dataset.death_within_30_days = death_date.is_on_or_between(
     index_date,
     index_date + days(30),
 )
-dataset.death_within_90_days = patients.date_of_death.is_on_or_between(
+dataset.death_within_90_days = death_date.is_on_or_between(
     index_date,
     index_date + days(90),
 )
-dataset.death_within_365_days = patients.date_of_death.is_on_or_between(
+dataset.death_within_365_days = death_date.is_on_or_between(
     index_date,
     index_date + days(365),
 )

@@ -28,8 +28,8 @@ df <- df %>%
     across(c(age, multimorbidity_count, index_year, index_month),
            as.integer),
     # imd_quintile kept as character: values are "1 (most deprived)", "2", ..., "5 (least deprived)", "unknown"
-    across(c(has_amr,
-             copd, alcohol_problems, atrial_fibrillation, cancer, ckd,
+    across(c(has_amr, has_amr_same_event,
+             copd, alcohol_problems, atrial_fibrillation, cancer,
              dementia, diabetes, epilepsy, heart_failure, ibs,
              psychosis_bipolar, anxiety_depression, chd, stroke_tia,
              connective_tissue_disorder, hearing_loss,
@@ -45,7 +45,7 @@ df <- df %>%
              care_home,
              housebound, pad, vte, organ_transplant, ibd, ra,
              parkinsons, hiv, osteoporosis, hypothyroidism,
-             has_migration_code, has_migration_code_yamina,
+             has_migration_code,
              has_english_proficiency_code,
              death_within_30_days, death_within_90_days, death_within_365_days),
            ~ . == "True" | . == "TRUE" | . == "T"),
@@ -58,7 +58,9 @@ df <- df %>%
 
 cat("Dataset loaded:", nrow(df), "patients\n")
 cat("  All BSI:", nrow(df), "\n")
-cat("  Resistant (has_amr):", sum(df$has_amr, na.rm = TRUE), "\n")
+cat("  Resistant (has_amr legacy):", sum(df$has_amr, na.rm = TRUE), "\n")
+cat("  Resistant (has_amr_same_event):",
+    sum(df$has_amr_same_event, na.rm = TRUE), "\n")
 
 
 # =====================================================================
@@ -165,7 +167,6 @@ binary_vars <- tribble(
   "alcohol_problems",            "Alcohol problems",
   "atrial_fibrillation",         "Atrial fibrillation",
   "cancer",                      "Cancer",
-  "ckd",                         "Chronic kidney disease",
   "dementia",                    "Dementia",
   "diabetes",                    "Diabetes",
   "epilepsy",                    "Epilepsy",
@@ -190,7 +191,6 @@ binary_vars <- tribble(
   "severe_obesity",              "Severe obesity",
   "learning_disability",         "Learning disability",
   "has_migration_code",          "Migration code recorded",
-  "has_migration_code_yamina",   "Migration code (Yamina)",
   "has_english_proficiency_code","English proficiency code",
   "covid_any_before_bsi",        "Any COVID-19 before BSI",
   "covid_sgss_before_bsi",       "SGSS positive test before BSI",
@@ -282,13 +282,22 @@ table1_by_period <- df %>%
       summarise_categorical(d, "sex", "Sex"),
       summarise_categorical(d, "ethnicity6", "Ethnicity"),
       summarise_categorical(d, "imd_quintile", "IMD quintile"),
+      summarise_categorical(d, "frailty", "Frailty"),
+      summarise_categorical(d, "abx_prior_year_cat", "Antibiotics in prior year"),
+      summarise_categorical(d, "bsi_source", "BSI source (lifetime)"),
+      summarise_categorical(d, "index_source", "BSI source (index event)"),
+      summarise_categorical(d, "amr_source", "AMR source (same event)"),
     )
 
-    # Key binary outcomes
-    key_binary <- c("hypertension", "diabetes", "ckd", "copd",
+    # Key binary outcomes (extended for Round 3)
+    key_binary <- c("has_amr", "has_amr_same_event",
+                    "hypertension", "diabetes", "ckd35", "copd",
                     "heart_failure", "cancer", "dementia",
+                    "abx_6w",
+                    "care_home", "has_migration_code",
                     "covid_any_before_bsi", "covid_6w",
-                    "death_within_30_days", "death_within_90_days")
+                    "death_within_30_days", "death_within_90_days",
+                    "death_within_365_days")
 
     bin_rows <- map_dfr(key_binary, function(v) {
       summarise_binary(d, v, v)
@@ -336,12 +345,16 @@ cat("  Saved table_mortality.csv\n")
 
 
 # =====================================================================
-# TABLE: AMR CODE FREQUENCY
+# TABLE: PRIMARY ICD-10 DIAGNOSIS FREQUENCY (resistant cases only)
 # =====================================================================
+# Note: this tabulates the primary ICD-10 diagnosis of the resistant-
+# BSI index admission, NOT the U82/U83 AMR subcode breakdown. The
+# U82/U83 subcode breakdown is produced in a separate table once the
+# dataset definition emits per-subcode flags (Round 3 scope).
 
-cat("Generating AMR code table...\n")
+cat("Generating primary-diagnosis table (resistant cases)...\n")
 
-amr_tbl <- df %>%
+primary_dx_tbl <- df %>%
   filter(has_amr) %>%
   count(sepsis_primary_diagnosis) %>%
   mutate(
@@ -352,8 +365,8 @@ amr_tbl <- df %>%
   select(-n_raw) %>%
   arrange(desc(n))
 
-write_csv(amr_tbl, "output/tables_combined/table_amr_codes.csv")
-cat("  Saved table_amr_codes.csv\n")
+write_csv(primary_dx_tbl, "output/tables_combined/table_sepsis_primary_dx.csv")
+cat("  Saved table_sepsis_primary_dx.csv\n")
 
 
 # =====================================================================
@@ -484,7 +497,7 @@ ggsave("output/figures_combined/fig_age_distribution.png", p3,
 
 # --- Figure 4: Comorbidity prevalence ---
 comorbidity_vars <- c(
-  "hypertension", "diabetes", "ckd", "copd", "chd", "heart_failure",
+  "hypertension", "diabetes", "ckd35", "copd", "chd", "heart_failure",
   "atrial_fibrillation", "cancer", "anxiety_depression", "dementia",
   "asthma", "stroke_tia", "hearing_loss", "epilepsy",
   "psychosis_bipolar", "ibs", "connective_tissue_disorder",
@@ -492,7 +505,7 @@ comorbidity_vars <- c(
 )
 
 comorbidity_labels <- c(
-  "Hypertension", "Diabetes", "CKD", "COPD", "CHD", "Heart failure",
+  "Hypertension", "Diabetes", "CKD stage 3-5", "COPD", "CHD", "Heart failure",
   "Atrial fibrillation", "Cancer", "Anxiety/depression", "Dementia",
   "Asthma", "Stroke/TIA", "Hearing loss", "Epilepsy",
   "Psychosis/bipolar", "IBS", "Connective tissue",
@@ -665,6 +678,31 @@ source_amr <- df %>%
 
 write_csv(source_amr, "output/tables_combined/table_bsi_source.csv")
 cat("  Saved table_bsi_source.csv\n")
+
+
+# ---------------------------------------------------------------------
+# Same-event attribution: AMR counts by index_source x amr_source,
+# using the stricter ±14-day same-event AMR flag (`has_amr_same_event`).
+# ---------------------------------------------------------------------
+cat("Generating same-event AMR source table...\n")
+
+index_amr_tbl <- df %>%
+  group_by(index_source, amr_source) %>%
+  summarise(
+    n_raw = n(),
+    amr_raw = sum(has_amr_same_event, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    n = sdc_count(n_raw),
+    amr = sdc_count(amr_raw),
+    pct_amr = ifelse(!is.na(amr) & !is.na(n) & n > 0,
+                     round(100 * amr / n, 1), NA_real_)
+  ) %>%
+  select(-ends_with("_raw"))
+
+write_csv(index_amr_tbl, "output/tables_combined/table_amr_source.csv")
+cat("  Saved table_amr_source.csv\n")
 
 
 # --- Figure: Cases by year and source ---

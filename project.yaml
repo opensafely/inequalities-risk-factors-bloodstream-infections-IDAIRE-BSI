@@ -38,7 +38,8 @@ actions:
         table1: output/tables/table1_overall.csv
         table1_period: output/tables/table1_by_period.csv
         table_mortality: output/tables/table_mortality.csv
-        table_amr: output/tables/table_amr_codes.csv
+        table_primary_dx: output/tables/table_sepsis_primary_dx.csv
+        table_amr_subcodes: output/tables/table_amr_subcodes.csv
         table_covid: output/tables/table_covid_status.csv
         data_monthly: output/tables/data_cases_by_year_month.csv
         data_age: output/tables/data_age_distribution.csv
@@ -62,9 +63,10 @@ actions:
         table1: output/tables_combined/table1_overall.csv
         table1_period: output/tables_combined/table1_by_period.csv
         table_mortality: output/tables_combined/table_mortality.csv
-        table_amr: output/tables_combined/table_amr_codes.csv
+        table_primary_dx: output/tables_combined/table_sepsis_primary_dx.csv
         table_covid: output/tables_combined/table_covid_status.csv
         table_source: output/tables_combined/table_bsi_source.csv
+        table_amr_source: output/tables_combined/table_amr_source.csv
         data_age: output/tables_combined/data_age_distribution.csv
         data_ethnicity: output/tables_combined/data_ethnicity_distribution.csv
         data_region: output/tables_combined/data_region_distribution.csv

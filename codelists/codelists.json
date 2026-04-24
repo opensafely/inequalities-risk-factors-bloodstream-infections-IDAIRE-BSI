@@ -66,12 +66,6 @@
       "downloaded_at": "2026-04-09 15:21:14.277185Z",
       "sha": "74fcbd4cdc65f6aaad06da2019b17026e15509cf"
     },
-    "user-YaminaB-migration-status.csv": {
-      "id": "user/YaminaB/migration-status/47586e6d",
-      "url": "https://www.opencodelists.org/codelist/user/YaminaB/migration-status/47586e6d/",
-      "downloaded_at": "2026-02-27 09:21:41.347878Z",
-      "sha": "e24f799bcf0ff98fa34240696268ec7c1b71cb1e"
-    },
     "user-ruthcostello-english-language-proficiency.csv": {
       "id": "user/ruthcostello/english-language-proficiency/5c8fc8d4",
       "url": "https://www.opencodelists.org/codelist/user/ruthcostello/english-language-proficiency/5c8fc8d4/",
@@ -113,12 +107,6 @@
       "url": "https://www.opencodelists.org/codelist/bristol/multimorbidity_cancer/7e1f8a31/",
       "downloaded_at": "2026-02-27 09:21:41.834874Z",
       "sha": "c65da230bbe59d9447f3bc2454ee86657799b41d"
-    },
-    "bristol-multimorbidity_chronic-kidney-disease.csv": {
-      "id": "bristol/multimorbidity_chronic-kidney-disease/651016fc",
-      "url": "https://www.opencodelists.org/codelist/bristol/multimorbidity_chronic-kidney-disease/651016fc/",
-      "downloaded_at": "2026-02-27 09:21:41.884776Z",
-      "sha": "6502b7582b2c614e64326970e1240c1016d2cd97"
     },
     "bristol-multimorbidity_dementia.csv": {
       "id": "bristol/multimorbidity_dementia/43e863e5",

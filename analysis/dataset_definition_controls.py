@@ -15,7 +15,7 @@
 # Study period: 2017-01-01 to 2025-12-31
 ######################################################################
 
-from ehrql import create_dataset, case, when, days, years
+from ehrql import create_dataset, case, when, days, years, minimum_of
 from ehrql.tables.tpp import (
     patients,
     practice_registrations,
@@ -35,7 +35,6 @@ from analysis.codelists import (
     ethnicity6_codes,
     ethnicity16_codes,
     migration_codes,
-    migration_codes_yamina,
     english_proficiency_codes,
     smoking_clear_codes,
     smoking_unclear_codes,
@@ -68,7 +67,7 @@ from analysis.variable_lib import (
 # --- Import clinical risk group definitions ---
 from analysis.clinical_risk_grps import (
     has_copd, has_alcohol_problems, has_atrial_fibrillation, has_cancer,
-    has_ckd, has_dementia, has_diabetes, has_epilepsy,
+    has_dementia, has_diabetes, has_epilepsy,
     has_heart_failure, has_ibs, has_psychosis_bipolar, has_anxiety_depression,
     has_chd, has_stroke_tia, has_connective_tissue_disorder, has_hearing_loss,
     get_multimorbidity_count, get_multimorbidity_band,
@@ -144,11 +143,14 @@ has_1yr_registration = (
     .exists_for_patient()
 )
 
+# Combined death date (earliest of GP and ONS) for ONS-aware eligibility.
+death_date = minimum_of(patients.date_of_death, ons_deaths.date)
+
 dataset.define_population(
     ~has_any_bsi
     & has_1yr_registration
     & patients.date_of_birth.is_on_or_before(study_end_date)
-    & (patients.date_of_death.is_after(study_start_date) | patients.date_of_death.is_null())
+    & (death_date.is_after(study_start_date) | death_date.is_null())
 )
 
 
@@ -169,7 +171,6 @@ dataset.ethnicity_sus = get_ethnicity_sus()
 # INEQUALITY VARIABLES
 # =====================================================================
 dataset.has_migration_code = has_migration_code(migration_codes, reference_date)
-dataset.has_migration_code_yamina = has_migration_code(migration_codes_yamina, reference_date)
 dataset.has_english_proficiency_code = has_english_proficiency_code(
     english_proficiency_codes, reference_date
 )
@@ -192,7 +193,6 @@ dataset.copd = has_copd(reference_date)
 dataset.alcohol_problems = has_alcohol_problems(reference_date)
 dataset.atrial_fibrillation = has_atrial_fibrillation(reference_date)
 dataset.cancer = has_cancer(reference_date)
-dataset.ckd = has_ckd(reference_date)
 dataset.dementia = has_dementia(reference_date)
 dataset.diabetes = has_diabetes(reference_date)
 dataset.epilepsy = has_epilepsy(reference_date)
@@ -252,5 +252,9 @@ dataset.abx_classes_prior_year = get_abx_classes_prior_year(
 # =====================================================================
 # MORTALITY (for descriptive comparison, not matching)
 # =====================================================================
-dataset.date_of_death = patients.date_of_death
-dataset.ons_date_of_death = ons_deaths.date
+# `death_date` (earliest of GP and ONS) is defined above for use in
+# population eligibility; it is also emitted here for later Cox / K-M
+# analyses once each control inherits its matched case's index date.
+dataset.date_of_death = patients.date_of_death  # GP source
+dataset.ons_date_of_death = ons_deaths.date     # ONS source
+dataset.death_date = death_date

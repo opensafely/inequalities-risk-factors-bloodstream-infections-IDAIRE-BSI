@@ -48,6 +48,20 @@ df <- df %>%
 cat("BSI trend dataset loaded:", nrow(df), "patients\n")
 cat("  With AMR:", sum(df$has_amr, na.rm = TRUE), "patients\n")
 
+# =====================================================================
+# TREND CUTOFF — guard against HES coding/upload lag
+# =====================================================================
+# The final months of any HES-APC extract under-count because hospital
+# coding and upload lag by several months. In the Round 2 release,
+# monthly BSI counts collapsed from ~5,200 in 2025-09 to 2,155 in
+# 2025-11 and 80 in 2025-12, which is an artefact not a real decline.
+# Primary trend cutoff is 2025-06-30, matching the manuscript window.
+TREND_END_DATE <- as.Date("2025-06-30")
+
+df <- df %>% filter(index_date <= TREND_END_DATE)
+cat("  After trend cutoff (", format(TREND_END_DATE), "):", nrow(df),
+    "patients\n")
+
 
 # =====================================================================
 # SDC FUNCTIONS — OpenSAFELY compliant
@@ -255,7 +269,7 @@ library(patchwork)
 p_combined <- p_counts / p_pct +
   plot_annotation(
     title = "Monthly Trends in BSI and Antimicrobial-Resistant BSI",
-    subtitle = "IDAIRE-BSI Study, 2017-2025 | OpenSAFELY TPP",
+    subtitle = "IDAIRE-BSI Study, Jan 2017 to Jun 2025 | OpenSAFELY TPP",
     theme = theme(
       plot.title = element_text(face = "bold", size = 16),
       plot.subtitle = element_text(size = 12, colour = "grey40")

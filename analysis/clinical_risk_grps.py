@@ -20,7 +20,6 @@ from analysis.codelists import (
     alcohol_problems_codes,
     atrial_fibrillation_codes,
     cancer_codes,
-    ckd_codes,
     dementia_codes,
     diabetes_codes,
     epilepsy_codes,
@@ -80,10 +79,6 @@ def has_atrial_fibrillation(date):
 
 def has_cancer(date):
     return has_comorbidity(cancer_codes, date)
-
-def has_ckd(date):
-    """CKD any stage (Bristol). Note: 91.5% prevalence is expected due to broad codelist."""
-    return has_comorbidity(ckd_codes, date)
 
 def has_dementia(date):
     return has_comorbidity(dementia_codes, date)
@@ -233,13 +228,19 @@ def has_hypothyroidism(date):
 def get_multimorbidity_count(date):
     """
     Count of Bristol multimorbidity conditions (out of 16).
+
+    Note: CKD is operationalised as PRIMIS CKD stages 3-5
+    (`has_ckd35_primis`) because the Bristol-provided CKD codelist
+    contains only eGFR measurement concepts rather than CKD diagnoses.
+    All other 15 conditions use the Bristol codelists as originally
+    specified.
     """
     conditions = [
         has_copd(date),
         has_alcohol_problems(date),
         has_atrial_fibrillation(date),
         has_cancer(date),
-        has_ckd(date),
+        has_ckd35_primis(date),
         has_dementia(date),
         has_diabetes(date),
         has_epilepsy(date),

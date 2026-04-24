@@ -13,12 +13,13 @@
 # Study period: Jan 2017 to Dec 2025 (monthly intervals).
 ######################################################################
 
-from ehrql import INTERVAL, Measures, months, years
+from ehrql import INTERVAL, Measures, months, years, minimum_of
 from ehrql.tables.tpp import (
     patients,
     practice_registrations,
     addresses,
     apcs,
+    ons_deaths,
 )
 
 import datetime
@@ -49,9 +50,12 @@ registered_1yr = (
     .exists_for_patient()
 )
 
+# Use earliest of GP and ONS death date for eligibility. `minimum_of`
+# ignores nulls unless all inputs are null.
+_death_date = minimum_of(patients.date_of_death, ons_deaths.date)
 is_alive = (
-    patients.date_of_death.is_after(INTERVAL.start_date)
-    | patients.date_of_death.is_null()
+    _death_date.is_after(INTERVAL.start_date)
+    | _death_date.is_null()
 )
 
 _age = patients.age_on(INTERVAL.start_date)
