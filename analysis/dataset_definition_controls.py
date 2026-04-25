@@ -149,8 +149,15 @@ death_date = minimum_of(patients.date_of_death, ons_deaths.date)
 dataset.define_population(
     ~has_any_bsi
     & has_1yr_registration
-    & patients.date_of_birth.is_on_or_before(study_end_date)
-    & (death_date.is_after(study_start_date) | death_date.is_null())
+    & patients.date_of_birth.is_on_or_before(reference_date)
+    # Alive at reference_date (covariate-extraction date), not just at
+    # study start. Without this, controls who died before
+    # reference_date but after study_start_date would have all
+    # covariates extracted as null/false. NOTE: this is the
+    # fixed-reference-date design; if a future round adopts
+    # incidence-density / inherited-index extraction, swap this for
+    # eligibility at the matched case's index date.
+    & (death_date.is_after(reference_date) | death_date.is_null())
 )
 
 
@@ -159,6 +166,11 @@ dataset.define_population(
 # =====================================================================
 dataset.age = get_age(reference_date)
 dataset.age_band = get_age_band(reference_date)
+# Static birth-year for matching against cases' birth_year. Time-
+# anchor-independent — preferred matching key over `age`, which is
+# captured at different dates between cases (index) and controls
+# (reference 2021-06-01).
+dataset.birth_year = patients.date_of_birth.year
 dataset.sex = get_sex()
 dataset.imd_quintile = get_imd_quintile(reference_date)
 dataset.region = get_region(reference_date)

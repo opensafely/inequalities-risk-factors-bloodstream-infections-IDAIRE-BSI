@@ -103,3 +103,107 @@ actions:
     outputs:
       highly_sensitive:
         dataset: output/dataset_controls.csv.gz
+
+  # Step 5: Visualisation of measures (denominator + rate trends).
+  # Produces denominator and rate plots from the measures CSVs to help
+  # interpret 2017-2024 absolute BSI counts versus per-person rates.
+  measures_visualisation:
+    run: r:v2 analysis/measures_visualisation.R
+    needs: [generate_measures]
+    outputs:
+      moderately_sensitive:
+        fig_denom:    output/figures_measures/fig_denominator_trend.png
+        fig_rate:     output/figures_measures/fig_rate_overall.png
+        fig_imd:      output/figures_measures/fig_bsi_rate_by_imd.png
+        fig_res_imd:  output/figures_measures/fig_resistant_rate_by_imd.png
+        fig_region:   output/figures_measures/fig_bsi_rate_by_region.png
+        fig_age:      output/figures_measures/fig_bsi_rate_by_age.png
+        fig_sex:      output/figures_measures/fig_bsi_rate_by_sex.png
+        fig_period:   output/figures_measures/fig_rate_by_period.png
+        data_denom:   output/tables_measures/data_denominator_trend.csv
+        data_rate:    output/tables_measures/data_rate_overall.csv
+        data_imd:     output/tables_measures/data_bsi_rate_by_imd.csv
+        data_res_imd: output/tables_measures/data_resistant_bsi_rate_by_imd.csv
+        data_region:  output/tables_measures/data_bsi_rate_by_region.csv
+        data_age:     output/tables_measures/data_bsi_rate_by_age.csv
+        data_sex:     output/tables_measures/data_bsi_rate_by_sex.csv
+        data_period:  output/tables_measures/data_rate_by_period.csv
+
+  # Step 6a: Filter all-BSI dataset to resistant cases only (input for
+  # the reusable matching action below). Non-resistant cases remain
+  # in `output/dataset.csv.gz` for the Step 3 Cox analysis.
+  prepare_resistant_cases:
+    run: python:v2 python analysis/prepare_resistant_cases.py
+    needs: [generate_dataset]
+    outputs:
+      highly_sensitive:
+        resistant_cases: output/matched/resistant_cases.csv.gz
+
+  # Step 6b: 1:6 case-control matching using the OpenSAFELY reusable
+  # matching action (matching:v1.2.4). Replaces the deprecated
+  # python wrapper around osmatching.
+  #   match_variables.age: 5 = stepwise widening from exact age to
+  #                            +/-5y until 6 controls are matched
+  #   sex: category          = exact match on sex
+  #   generate_match_index_date: no_offset
+  #                          = control inherits matched case's index_date
+  #   date_exclusion_variables.death_date: before
+  #                          = exclude controls who died before that date
+  #
+  # The matching report contains exact matched/unmatched counts; it is
+  # therefore declared `highly_sensitive` until an SDC-summarised
+  # version is added.
+  match_cases_controls:
+    run: >
+      matching:v1.2.4
+      --cases output/matched/resistant_cases.csv.gz
+      --controls output/dataset_controls.csv.gz
+    needs: [prepare_resistant_cases, generate_controls]
+    config:
+      matches_per_case: 6
+      min_matches_per_case: 6
+      # Match on birth_year (static, anchor-independent) instead of
+      # age, because cases' age is at index_date and controls' age is
+      # at 2021-06-01 — matching on age can produce real-age gaps
+      # well outside the intended ±5y window. birth_year is intrinsic.
+      match_variables:
+        sex: category
+        birth_year: 5
+      index_date_variable: index_date
+      closest_match_variables:
+        - birth_year
+      generate_match_index_date: no_offset
+      date_exclusion_variables:
+        death_date: before
+      output_format: csv.gz
+      output_path: output/matched
+      output_suffix: _round3
+    outputs:
+      highly_sensitive:
+        matched_cases:    output/matched/matched_cases_round3.csv.gz
+        matched_matches:  output/matched/matched_matches_round3.csv.gz
+        matched_combined: output/matched/matched_combined_round3.csv.gz
+        matching_report:  output/matched/matching_report_round3.txt
+
+  # Step 6c: Re-extract control covariates at the inherited case
+  # index date (incidence-density-style anchoring). Replaces the
+  # fixed 2021-06-01 reference for downstream Step 1 analysis.
+  generate_controls_inherited:
+    run: ehrql:v1 generate-dataset
+         analysis/dataset_definition_controls_inherited.py
+         --dummy-tables dummy_tables
+         --output output/dataset_controls_inherited.csv.gz
+    needs: [match_cases_controls]
+    outputs:
+      highly_sensitive:
+        dataset: output/dataset_controls_inherited.csv.gz
+
+  # Step 7: Step 1 conditional logistic regression (3 cohorts).
+  step1_conditional_logistic:
+    run: r:v2 analysis/step1_conditional_logistic.R
+    needs: [generate_dataset, match_cases_controls, generate_controls_inherited]
+    outputs:
+      moderately_sensitive:
+        step1_or:     output/tables/step1_or_table.csv
+        step1_n:      output/tables/step1_cohort_n.csv
+        step1_forest: output/figures/fig_step1_forest.png

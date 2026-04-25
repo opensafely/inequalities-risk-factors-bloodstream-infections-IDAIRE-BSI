@@ -206,6 +206,12 @@ dataset.define_population(
 # OUTCOME / CASE VARIABLES
 # =====================================================================
 dataset.index_date = index_date
+
+# Static birth-year for matching. Avoids the time-anchor mismatch we
+# would get if matching on `age` (which is computed at index_date for
+# cases vs. at reference_date for controls). birth_year is intrinsic
+# to the patient and identical regardless of extraction date.
+dataset.birth_year = patients.date_of_birth.year
 dataset.has_amr = has_amr
 dataset.sepsis_primary_diagnosis = first_sepsis.primary_diagnosis
 dataset.sepsis_admission_date = first_sepsis.admission_date
@@ -233,27 +239,108 @@ dataset.amr_u839_unspec = first_sepsis.all_diagnoses.contains("U839")
 
 
 # -------------------------------------------------------------------
-# Community- vs hospital-acquired BSI — PROXY classification only.
-# TPP APCS is spell-level; per-day diagnosis dates are not exposed,
-# so the strict "BSI diagnosis <=2 days from admission" definition
-# cannot be implemented. This proxy uses primary-vs-secondary
-# diagnosis position and admission method as a substitute:
-#   - community: BSI is the primary diagnosis of the index spell
-#   - hospital:  elective admission with BSI only in secondary dx
-#   - unknown:   emergency admission with BSI only in secondary dx
-#                (could be either CA delayed coding or HA)
-# Use as a sensitivity / exploratory stratum, NOT as a primary CA/HA
-# split in the manuscript.
-# Admission-method NHS data dictionary codes:
-#   11/12/13 = elective; 21-25/28/2A/2B/2D = emergency.
+# UKHSA / ESPAUR mandatory bacteraemia surveillance 3-class
+# (HOHA / COHA / COCA), implemented with the proxies that ehrQL
+# TPP-APCS allows (spell-level, no per-episode date).
+#
+# UKHSA QMI verbatim definitions:
+#   HOHA = "date of onset is 2 or more days after admission
+#           (day 3 or greater, where day of admission is day 1)"
+#   COHA = "is not categorised HOHA AND the patient was most
+#           recently discharged from the same reporting trust in
+#           the 28 days prior to the specimen date"
+#   COCA = "is not categorised HOHA AND the patient has not been
+#           discharged from the same reporting organisation in the
+#           28 days prior to the specimen date"
+#   Source: https://www.gov.uk/government/statistics/hcai-qmi-report/
+#
+# ehrQL TPP-APCS proxies used here:
+#   HOHA-proxy : BSI ICD-10 is NOT in the spell's primary_diagnosis.
+#                Strictly day-of-onset cannot be recovered from
+#                spell-level data; secondary-diagnosis position is
+#                used as an admission-vs-in-hospital signal.
+#   COHA-proxy : sepsis IS in primary_diagnosis (admission BSI),
+#                AND another APCS spell discharged within 28 days
+#                before the index admission. (TPP cannot enforce
+#                "same reporting trust" — any TPP-recorded prior
+#                spell from the same patient counts.)
+#   COCA-proxy : sepsis IS in primary_diagnosis, AND no APCS spell
+#                discharged in the 28 days before index admission.
+#
+# Limitations are documented in manuscript Methods. ESPAUR FY 2024-25
+# benchmark distribution for E. coli: 66.3% COCA / 14.4% COHA /
+# 19.2% HOHA (Annual epidemiological commentary).
 # -------------------------------------------------------------------
+
+# Diagnosis-position proxy for "BSI captured at admission"
 sepsis_in_primary_diagnosis = first_sepsis.primary_diagnosis.is_in(
     sepsis_icd10_codes
 )
+
+# Same-patient prior admission in the 2 days before this index
+# admission. Captures: re-admissions after recent discharge,
+# transfers from another spell, and overlapping admissions.
+prior_admission_within_2d = (
+    apcs.where(apcs.apcs_ident != first_sepsis.apcs_ident)
+    .where(
+        apcs.discharge_date.is_on_or_between(
+            first_sepsis.admission_date - days(2),
+            first_sepsis.admission_date,
+        )
+        | apcs.admission_date.is_on_or_between(
+            first_sepsis.admission_date - days(2),
+            first_sepsis.admission_date,
+        )
+    )
+    .exists_for_patient()
+)
+dataset.prior_admission_within_2d = prior_admission_within_2d
+
+# UKHSA COHA-style audit window: any other hospital admission ending
+# in the 28 days before this index admission. Not used in the v2
+# acquisition rule, but reported alongside it so the team can audit
+# how many "community" BSIs would re-classify as community-onset
+# healthcare-associated under the wider UKHSA 28-day window.
+prior_admission_within_28d = (
+    apcs.where(apcs.apcs_ident != first_sepsis.apcs_ident)
+    .where(
+        apcs.discharge_date.is_on_or_between(
+            first_sepsis.admission_date - days(28),
+            first_sepsis.admission_date,
+        )
+    )
+    .exists_for_patient()
+)
+dataset.prior_admission_within_28d = prior_admission_within_28d
+
+# Primary CA/HA classification — UKHSA 3-class (HOHA/COHA/COCA).
+# Used for Step 1 cohort split.
+#
+# Order matters: HOHA-proxy fires first (BSI not at admission),
+# then COHA vs COCA distinguished by 28-day prior-discharge audit.
+dataset.bsi_acquisition = case(
+    when(~sepsis_in_primary_diagnosis).then("HOHA"),
+    when(prior_admission_within_28d).then("COHA"),
+    otherwise="COCA",
+)
+
+# Audit-only basis label (which rule fired)
+dataset.bsi_acquisition_basis = case(
+    when(~sepsis_in_primary_diagnosis).then("secondary_diagnosis_only"),
+    when(prior_admission_within_28d).then("primary_dx_plus_28d_prior"),
+    otherwise="primary_dx_no_recent_admission",
+)
+
+# -------------------------------------------------------------------
+# v1 SENSITIVITY: admission_method-based CA/HA proxy. Retained as a
+# secondary classification for sensitivity reporting alongside the
+# v2 (prior-admission + primary-diagnosis) definition above.
+# Admission-method NHS data dictionary codes:
+#   11/12/13 = elective; 21-25/28/2A/2B/2D = emergency.
+# -------------------------------------------------------------------
 sepsis_in_any_diagnosis = first_sepsis.all_diagnoses.contains_any_of(
     sepsis_icd10_codes
 )
-
 is_elective_admission = first_sepsis.admission_method.is_in(
     ["11", "12", "13"]
 )
@@ -269,17 +356,6 @@ dataset.bsi_acquisition_proxy = case(
     when(is_emergency_admission
          & sepsis_in_any_diagnosis
          & ~sepsis_in_primary_diagnosis).then("unknown"),
-    otherwise="unknown",
-)
-
-dataset.bsi_acquisition_basis = case(
-    when(sepsis_in_primary_diagnosis).then("primary_diagnosis"),
-    when(is_elective_admission
-         & sepsis_in_any_diagnosis
-         & ~sepsis_in_primary_diagnosis).then("elective_secondary_diagnosis"),
-    when(is_emergency_admission
-         & sepsis_in_any_diagnosis
-         & ~sepsis_in_primary_diagnosis).then("emergency_secondary_diagnosis"),
     otherwise="unknown",
 )
 
