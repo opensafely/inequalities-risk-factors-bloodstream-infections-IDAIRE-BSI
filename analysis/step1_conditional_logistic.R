@@ -1,44 +1,56 @@
 ######################################################################
-# IDAIRE-BSI Study — Step 1: Conditional Logistic Regression
+# IDAIRE-BSI Study — Step 1: Conditional Logistic Regression (3-tier)
 #
 # Risk factors for RESISTANT bloodstream infection.
 #
-# Inputs (from match_cases_controls action):
+# Inputs (from match_cases_controls action + inherited extraction):
 #   output/matched/matched_combined_round3.csv.gz
 #     cases (has_amr == TRUE) matched 1:6 to no-BSI controls on
-#     sex and stepwise birth_year (±5y), with the inherited case
+#     sex + stepwise birth_year (±5y), with the inherited case
 #     index_date carried into controls.
+#   output/dataset.csv.gz                         — case covariates @ index
+#   output/dataset_controls_inherited.csv.gz      — control covariates @ inherited index
 #
-# Four cohorts are fitted in parallel, aligned with UKHSA / ESPAUR
-# mandatory bacteraemia surveillance (HOHA / COHA / COCA), based on
-# proxy implementations under TPP-APCS spell-level constraints:
+# Four cohorts, aligned with UKHSA / ESPAUR mandatory bacteraemia
+# surveillance (HOHA / COHA / COCA) under TPP-APCS spell-level proxies:
 #   1. all   — every matched set
-#   2. HOHA  — BSI ICD-10 NOT in primary_diagnosis (proxy for
-#              "specimen day 3+ of admission"; spell-level data does
-#              not expose true day-of-onset)
-#   3. COHA  — BSI in primary_diagnosis AND another APCS spell
-#              discharged in the 28 days before index admission
-#              (TPP cannot enforce same-trust; any prior TPP spell
-#              counts as a proxy)
+#   2. HOHA  — BSI ICD-10 NOT in primary_diagnosis (proxy for "specimen
+#              day 3+ of admission"; spell-level data do not expose
+#              true day-of-onset)
+#   3. COHA  — BSI in primary_diagnosis AND another APCS spell discharged
+#              in the 28 days before index admission (TPP cannot enforce
+#              same-trust; any prior TPP spell counts as a proxy)
 #   4. COCA  — BSI in primary_diagnosis AND no APCS spell discharged
 #              in the prior 28 days
 #
-# A v1 `bsi_acquisition_proxy` field (admission_method-based) is
-# reported in Table 1 as a sensitivity / audit stratum but is NOT
-# used in this Step 1 cohort split.
+# Three model tiers per cohort × predictor (post-Codex review):
+#   M0 — crude       : case ~ predictor + strata(set_id)
+#   M1 — inequality- : case ~ predictor + imd_quintile + ethnicity6 + strata(set_id)
+#         adjusted     (NOT clinical-adjusted; age & sex matched out)
+#   M2 — fully adj.  : case ~ all 12 prespecified predictors + strata(set_id)
+#                      (one fit per cohort, OR for every term)
 #
-# UKHSA QMI definitions:
-#   https://www.gov.uk/government/statistics/hcai-qmi-report/
-# ESPAUR FY 2024-25 E. coli benchmark: 66.3% COCA / 14.4% COHA /
-# 19.2% HOHA.
+# Per-cohort fits = 12 crude + 12 inequality-adjusted + 1 fully adjusted = 25.
+# Across 4 cohorts = 100 fits total.
 #
-# Outputs:
-#   output/tables/step1_or_table.csv          OR + 95% CI per cohort
-#   output/tables/step1_cohort_n.csv          N cases / N controls per cohort
-#   output/figures/fig_step1_forest.png       Forest plot, 3-cohort overlay
+# COVID predictor: peri-index ±6w (`covid_6w`, SGSS + GP only). NOT
+# `covid_any_before_bsi` (lifetime, period-dependent). Codex flagged
+# overlap if both are entered together — not done.
 #
-# SDC: counts in step1_cohort_n.csv are rounded to nearest 5; cells
-# 1-7 redacted. Effect estimates (OR + 95% CI) are not subject to SDC.
+# Outputs (moderately_sensitive):
+#   output/tables/step1_or_table.csv      OR + 95% CI per cohort/model/predictor term
+#   output/tables/step1_cohort_n.csv      N cases / N controls per cohort (SDC)
+#   output/tables/step1_vif.csv           VIF on M2 design matrix per cohort
+#   output/figures/fig_step1_forest.png   Forest plot, fully adjusted (M2) only
+#
+# SDC: cohort_n round-5 + redact 1-7. OR rows suppressed (or → NA) where
+# the underlying cohort × term level has cases or controls ≤ 7. Effect
+# estimates themselves are not subject to SDC, but sparse-stratum
+# suppression follows OpenSAFELY guidance on secondary disclosure
+# (https://docs.opensafely.org/outputs/sdc/).
+#
+# UKHSA QMI definitions: https://www.gov.uk/government/statistics/hcai-qmi-report/
+# ESPAUR FY 2024-25 E. coli benchmark: 66.3% COCA / 14.4% COHA / 19.2% HOHA.
 ######################################################################
 
 library(survival)
@@ -56,18 +68,45 @@ CONTROLS_CSV  <- "output/dataset_controls_inherited.csv.gz"
 dir.create("output/tables",  showWarnings = FALSE, recursive = TRUE)
 dir.create("output/figures", showWarnings = FALSE, recursive = TRUE)
 
-round5 <- function(x) round(x / 5) * 5
+round5    <- function(x) round(x / 5) * 5
 sdc_count <- function(n) ifelse(n > 0 & n <= 7, NA_real_, round5(n))
+
+
+# =====================================================================
+# PRESPECIFIED PREDICTORS (post-Codex)
+# =====================================================================
+# COVID swapped to peri-index ±6w (covid_6w). care_home retained but
+# VIF flagged separately for monitoring (Codex: "do not drop pre-emptively").
+PREDICTORS <- c(
+  "imd_quintile", "ethnicity6", "frailty",
+  "abx_prior_year_cat", "abx_6w", "covid_6w",
+  "diabetes", "ckd35", "copd", "cancer",
+  "immunosuppression_dx", "care_home"
+)
+
+# Inequality-adjusted set (M1). NOT clinical (no frailty / comorbidity).
+INEQ_ADJ <- c("imd_quintile", "ethnicity6")
+
+# Boolean columns to coerce post-CSV-read (incl. covid_6w now).
+BOOL_COLS <- c(
+  "abx_6w", "covid_6w", "covid_any_before_bsi",
+  "diabetes", "ckd35", "copd", "cancer",
+  "immunosuppression_dx", "care_home", "has_amr"
+)
+
+# Categorical / character columns that may be type-mismatched between
+# cases (always character) and controls (might be numeric if dummy 0s).
+CHR_COLS_HARMONISE <- c(
+  "abx_prior_year_cat", "frailty", "imd_quintile", "ethnicity6",
+  "smoking_status", "rural_urban", "region",
+  "bsi_acquisition", "bsi_acquisition_proxy", "bsi_acquisition_basis",
+  "multimorbidity_band"
+)
 
 
 # =====================================================================
 # LOAD MATCHED DATA
 # =====================================================================
-# Cases keep their covariates from `output/dataset.csv.gz` (extracted
-# at index_date). Controls get covariates from
-# `output/dataset_controls_inherited.csv.gz` (extracted at the
-# matched case's index_date — addresses the time-misalignment Codex
-# flagged in the Phase B/C review).
 cat("Loading matched pairs...\n")
 matched <- read_csv(MATCHED_CSV, show_col_types = FALSE) %>%
   mutate(
@@ -75,29 +114,17 @@ matched <- read_csv(MATCHED_CSV, show_col_types = FALSE) %>%
   ) %>%
   select(patient_id, set_id, case)
 
-cases     <- read_csv(CASES_CSV,    show_col_types = FALSE)
-controls  <- read_csv(CONTROLS_CSV, show_col_types = FALSE)
+cases    <- read_csv(CASES_CSV,    show_col_types = FALSE)
+controls <- read_csv(CONTROLS_CSV, show_col_types = FALSE)
 
-# Each side takes its appropriate covariate source:
 df_cases    <- matched %>% filter(case == 1) %>%
   inner_join(cases,    by = "patient_id")
-# Controls dataset already carries set_id from matched_matches; join
-# on BOTH (patient_id, set_id) so dplyr does not create set_id.x /
-# set_id.y suffixes (which silently leave controls without a stratum
-# key for clogit).
 df_controls <- matched %>% filter(case == 0) %>%
   inner_join(controls, by = c("patient_id", "set_id"))
 
-# Coerce shared categorical/character columns to a common type before
-# bind_rows — readr type inference can disagree between cases and
-# controls when one side has only "0" / NA values (the column is then
-# inferred as numeric, the other as character). Force character for
-# all known categorical/string covariates so the union holds together.
+# Type harmonisation
 chr_cols <- intersect(
-  c("abx_prior_year_cat", "frailty", "imd_quintile", "ethnicity6",
-    "smoking_status", "rural_urban", "region",
-    "bsi_acquisition_proxy", "bsi_acquisition_basis",
-    "multimorbidity_band"),
+  CHR_COLS_HARMONISE,
   intersect(names(df_cases), names(df_controls))
 )
 df_cases    <- df_cases    %>% mutate(across(all_of(chr_cols), as.character))
@@ -106,7 +133,6 @@ df_controls <- df_controls %>% mutate(across(all_of(chr_cols), as.character))
 df <- bind_rows(df_cases, df_controls) %>%
   mutate(
     case = as.integer(case),
-    # ---- Categorical / factor coding ----
     imd_quintile         = factor(imd_quintile),
     ethnicity6           = factor(ethnicity6),
     frailty              = factor(frailty,
@@ -117,9 +143,7 @@ df <- bind_rows(df_cases, df_controls) %>%
                                    levels = c("HOHA", "COHA", "COCA")),
     bsi_acquisition_proxy = factor(bsi_acquisition_proxy,
                                    levels = c("community", "hospital", "unknown")),
-    # ---- Boolean coercion (CSV stores "True"/"False") ----
-    across(c(abx_6w, covid_any_before_bsi, diabetes, ckd35, copd,
-             cancer, immunosuppression_dx, care_home, has_amr),
+    across(all_of(intersect(BOOL_COLS, names(.))),
            ~ . == "True" | . == "TRUE" | . == TRUE | . == "1")
   )
 
@@ -128,16 +152,8 @@ stopifnot("bsi_acquisition" %in% names(df))
 
 
 # =====================================================================
-# COHORT DEFINITIONS
+# COHORT DEFINITIONS (UKHSA HOHA / COHA / COCA via case-side label)
 # =====================================================================
-# Primary CA/HA classification = v2 `bsi_acquisition`
-#   community = sepsis in primary_diagnosis AND no prior admission
-#               within 2 days of index admission
-#   hospital  = prior admission within 2 days of index admission
-#               (transfer / re-admission / superspell continuation),
-#               OR sepsis only in secondary diagnoses
-#   unknown   = otherwise (sparse residual category)
-# Cases carry `bsi_acquisition`; controls inherit by stratum.
 case_acq <- df %>%
   distinct(set_id, .keep_all = FALSE) %>%
   inner_join(
@@ -157,119 +173,229 @@ cohorts <- list(
 
 
 # =====================================================================
-# MODEL SPEC
+# COHORT N TABLE (SDC)
 # =====================================================================
-# Predictors are kept conservative for the framework; final manuscript
-# model adds further multimorbidity counts and full antibiotic-class
-# exposure, but those should be agreed with the team before runtime.
-PREDICTORS <- c(
-  "imd_quintile", "ethnicity6",
-  "frailty",
-  "abx_prior_year_cat", "abx_6w",
-  "covid_any_before_bsi",
-  "diabetes", "ckd35", "copd", "cancer", "immunosuppression_dx",
-  "care_home"
-)
-
-formula_str <- paste(
-  "case ~",
-  paste(PREDICTORS, collapse = " + "),
-  "+ strata(set_id)"
-)
-cat("Model formula:\n  ", formula_str, "\n", sep = "")
-
-
-# =====================================================================
-# FIT COHORT MODELS
-# =====================================================================
-fit_cohort <- function(name, data) {
-  cat("\nFitting cohort:", name, "(N =", nrow(data),
-      "; cases =", sum(data$case == 1), ")\n")
-
-  m <- tryCatch(
-    clogit(as.formula(formula_str), data = data),
-    error = function(e) {
-      message("clogit failed for cohort '", name, "': ", conditionMessage(e))
-      return(NULL)
-    }
+# Cohort N including set-degradation distribution. Inherited extraction
+# eligibility (1y registration at inherited date) can drop matched
+# controls so set sizes may drop below 6:1 — record explicitly so the
+# reviewer can see the loss of matching integrity. All counts SDC-
+# rounded; sets with <=7 dropped controls reported as a single bucket.
+bucket_set_size <- function(n) {
+  case_when(
+    n == 6        ~ "6_controls",
+    n == 5        ~ "5_controls",
+    n == 4        ~ "4_controls",
+    n %in% 1:3    ~ "1_to_3_controls",
+    n == 0        ~ "0_controls_dropped",
+    TRUE          ~ as.character(n)
   )
-  if (is.null(m)) return(NULL)
+}
+
+cohort_n <- imap_dfr(cohorts, function(d, name) {
+  set_sizes <- d %>% filter(case == 0) %>% count(set_id, name = "n_ctrls_in_set")
+  case_set_ids <- d %>% filter(case == 1) %>% distinct(set_id)
+  set_sizes_full <- case_set_ids %>%
+    left_join(set_sizes, by = "set_id") %>%
+    mutate(n_ctrls_in_set = replace_na(n_ctrls_in_set, 0L),
+           bucket = bucket_set_size(n_ctrls_in_set))
+
+  bucket_dist <- set_sizes_full %>% count(bucket) %>%
+    mutate(n = sdc_count(n)) %>%
+    pivot_wider(names_from = bucket, values_from = n, values_fill = 0,
+                names_prefix = "sets_with_")
+
+  tibble(
+    cohort      = name,
+    n_cases     = sdc_count(sum(d$case == 1, na.rm = TRUE)),
+    n_controls  = sdc_count(sum(d$case == 0, na.rm = TRUE)),
+    n_sets      = sdc_count(nrow(case_set_ids))
+  ) %>%
+    bind_cols(bucket_dist)
+})
+write_csv(cohort_n, "output/tables/step1_cohort_n.csv")
+cat("  Saved step1_cohort_n.csv\n")
+
+
+# =====================================================================
+# 3-TIER FIT HELPERS
+# =====================================================================
+make_formula <- function(vars) {
+  as.formula(paste("case ~", paste(unique(vars), collapse = " + "),
+                   "+ strata(set_id)"))
+}
+
+fit_one <- function(data, cohort, model_type, predictor, vars) {
+  f <- make_formula(vars)
+  m <- tryCatch(clogit(f, data = data),
+                error = function(e) {
+                  message("clogit failed [", cohort, " / ", model_type,
+                          " / ", predictor, "]: ", conditionMessage(e))
+                  NULL
+                })
+  if (is.null(m)) return(tibble())
 
   tidy(m, exponentiate = TRUE, conf.int = TRUE) %>%
-    mutate(cohort = name)
-}
-
-results <- list()
-cohort_n <- tibble()
-
-for (name in names(cohorts)) {
-  d  <- cohorts[[name]]
-  n_cases    <- sum(d$case == 1, na.rm = TRUE)
-  n_controls <- sum(d$case == 0, na.rm = TRUE)
-  cohort_n <- bind_rows(
-    cohort_n,
-    tibble(
-      cohort      = name,
-      n_cases     = sdc_count(n_cases),
-      n_controls  = sdc_count(n_controls)
-    )
-  )
-  results[[name]] <- fit_cohort(name, d)
-}
-
-write_csv(cohort_n, "output/tables/step1_cohort_n.csv")
-cat("\n  Saved step1_cohort_n.csv\n")
-
-
-# =====================================================================
-# COMBINED OR TABLE
-# =====================================================================
-# Drop cohorts whose clogit fit returned NULL (e.g. on dummy data with
-# no non-missing observations). Fall back to an empty table + a
-# placeholder figure so the action still emits its declared outputs
-# and the pipeline does not hard-fail on dummy runs.
-fitted_results <- purrr::compact(results)
-
-empty_or_table <- tibble(
-  cohort  = character(),
-  term    = character(),
-  or      = double(),
-  ci_low  = double(),
-  ci_high = double(),
-  p_value = double()
-)
-
-if (length(fitted_results) == 0) {
-  cat("\nWARNING: no cohort produced a clogit fit ",
-      "(likely small dummy N or all rows missing in covariates).\n",
-      sep = "")
-  or_table <- empty_or_table
-} else {
-  or_table <- bind_rows(fitted_results) %>%
     transmute(
-      cohort, term,
-      or      = round(estimate, 3),
-      ci_low  = round(conf.low,  3),
-      ci_high = round(conf.high, 3),
-      p_value = signif(p.value, 3)
+      cohort, model_type, predictor,
+      term,
+      or       = round(estimate, 3),
+      ci_low   = round(conf.low,  3),
+      ci_high  = round(conf.high, 3),
+      p_value  = signif(p.value, 3)
     )
 }
 
-write_csv(or_table, "output/tables/step1_or_table.csv")
-cat("  Saved step1_or_table.csv\n")
+fit_tiered <- function(data, cohort) {
+  cat("\nFitting cohort:", cohort,
+      "(N =", nrow(data), "; cases =",
+      sum(data$case == 1, na.rm = TRUE), ")\n")
+
+  crude <- map_dfr(PREDICTORS, function(p) {
+    fit_one(data, cohort, "crude", p, p)
+  })
+
+  ineq_adj <- map_dfr(PREDICTORS, function(p) {
+    fit_one(data, cohort, "inequality_adj", p,
+            c(p, setdiff(INEQ_ADJ, p)))
+  })
+
+  fully_adj <- fit_one(data, cohort, "fully_adj", "all", PREDICTORS)
+
+  bind_rows(crude, ineq_adj, fully_adj)
+}
 
 
 # =====================================================================
-# FOREST PLOT
+# RUN ALL FITS
+# =====================================================================
+or_raw <- imap_dfr(cohorts, function(d, name) fit_tiered(d, name))
+
+
+# =====================================================================
+# SDC: SPARSE-STRATUM SUPPRESSION ON OR ROWS
+# =====================================================================
+# For each cohort × term level, count underlying cases and controls in
+# the relevant covariate level. Suppress (NA) the OR / CI / p if either
+# count <= 7 to avoid secondary disclosure of small strata.
+# For each row, parse `term` -> source variable + level. broom's term
+# names are concatenations of the source variable and the factor level
+# (e.g. "imd_quintile2", "frailtysevere", "abx_6wTRUE"). Longest match
+# wins, in case predictor names share prefixes.
+parse_term_source <- function(term, predictors) {
+  matches <- predictors[startsWith(term, predictors)]
+  if (length(matches) == 0) return(c(source_var = NA_character_,
+                                      source_level = NA_character_))
+  best <- matches[which.max(nchar(matches))]
+  c(source_var   = best,
+    source_level = sub(paste0("^", best), "", term))
+}
+
+suppress_sparse <- function(or_tbl, cohorts) {
+  if (nrow(or_tbl) == 0) return(or_tbl)
+
+  # Pre-build a level-counts lookup keyed by (cohort, source_var, source_level).
+  level_counts <- imap_dfr(cohorts, function(d, name) {
+    map_dfr(PREDICTORS, function(p) {
+      if (!p %in% names(d)) return(tibble())
+      d %>%
+        filter(!is.na(.data[[p]])) %>%
+        mutate(source_level = as.character(.data[[p]])) %>%
+        group_by(source_level) %>%
+        summarise(
+          n_cases    = sum(case == 1, na.rm = TRUE),
+          n_controls = sum(case == 0, na.rm = TRUE),
+          .groups = "drop"
+        ) %>%
+        mutate(cohort = name, source_var = p, .before = 1)
+    })
+  })
+
+  parsed <- t(vapply(or_tbl$term, parse_term_source, predictors = PREDICTORS,
+                     FUN.VALUE = c(source_var = "", source_level = "")))
+  or_keyed <- or_tbl %>%
+    mutate(
+      source_var   = parsed[, "source_var"],
+      source_level = parsed[, "source_level"]
+    ) %>%
+    left_join(level_counts,
+              by = c("cohort", "source_var", "source_level"))
+
+  # Suppress OR/CI/p where the underlying term level has counts <=7.
+  # Drop exact counts from the released table (SDC: counts must be
+  # rounded/redacted). A separate diagnostic file holds the SDC-rounded
+  # counts for reviewer audit.
+  released <- or_keyed %>%
+    mutate(
+      sparse_flag = !is.na(n_cases) & (n_cases <= 7 | n_controls <= 7),
+      or      = ifelse(sparse_flag, NA_real_, or),
+      ci_low  = ifelse(sparse_flag, NA_real_, ci_low),
+      ci_high = ifelse(sparse_flag, NA_real_, ci_high),
+      p_value = ifelse(sparse_flag, NA_real_, p_value)
+    ) %>%
+    select(-source_var, -source_level, -n_cases, -n_controls, -sparse_flag)
+
+  attr(released, "level_counts_sdc") <- or_keyed %>%
+    transmute(
+      cohort, model_type, predictor, term,
+      source_var, source_level,
+      n_cases    = sdc_count(n_cases),
+      n_controls = sdc_count(n_controls)
+    )
+  released
+}
+
+or_table <- suppress_sparse(or_raw, cohorts)
+write_csv(or_table, "output/tables/step1_or_table.csv")
+cat("  Saved step1_or_table.csv (", nrow(or_table), " rows)\n", sep = "")
+
+# Separate diagnostic: SDC-rounded level counts so reviewers can audit
+# why specific OR rows were suppressed without exposing exact counts.
+write_csv(attr(or_table, "level_counts_sdc"),
+          "output/tables/step1_term_level_counts.csv")
+cat("  Saved step1_term_level_counts.csv (SDC-rounded)\n")
+
+
+# =====================================================================
+# VIF DIAGNOSTIC ON M2 DESIGN MATRIX
+# =====================================================================
+vif_design <- function(data, predictors) {
+  cols_present <- intersect(predictors, names(data))
+  cc <- data %>% select(all_of(cols_present)) %>% drop_na()
+  if (nrow(cc) < 50 || ncol(cc) < 2) {
+    return(tibble(column = character(), vif = double(), flag_vif_gt5 = logical()))
+  }
+  mm <- model.matrix(reformulate(cols_present), data = cc)
+  mm <- mm[, colnames(mm) != "(Intercept)", drop = FALSE]
+  mm <- mm[, apply(mm, 2, sd) > 0, drop = FALSE]
+  if (ncol(mm) < 2) return(tibble())
+
+  map_dfr(seq_len(ncol(mm)), function(j) {
+    y <- mm[, j]
+    x <- mm[, -j, drop = FALSE]
+    r2 <- summary(lm(y ~ x))$r.squared
+    tibble(column = colnames(mm)[j], vif = 1 / pmax(1 - r2, 1e-6))
+  }) %>%
+    mutate(flag_vif_gt5 = vif > 5)
+}
+
+vif_tbl <- imap_dfr(cohorts, function(d, name) {
+  vif_design(d, PREDICTORS) %>% mutate(cohort = name, .before = 1)
+})
+write_csv(vif_tbl, "output/tables/step1_vif.csv")
+cat("  Saved step1_vif.csv\n")
+
+
+# =====================================================================
+# FOREST PLOT — FULLY ADJUSTED (M2) ONLY
 # =====================================================================
 forest_df <- or_table %>%
-  filter(!is.na(or), !is.na(ci_low), !is.na(ci_high))
+  filter(model_type == "fully_adj",
+         !is.na(or), !is.na(ci_low), !is.na(ci_high))
 
 if (nrow(forest_df) == 0) {
-  # Placeholder figure when nothing was estimable (e.g. dummy run).
   p_forest <- ggplot() +
     annotate("text", x = 0.5, y = 0.5,
-             label = "No cohort produced an estimable conditional logistic fit\n(likely insufficient non-missing data on this run)",
+             label = "No fully adjusted estimates available\n(insufficient non-missing data on this run)",
              size = 4, colour = "grey30") +
     theme_void()
 } else {
@@ -277,27 +403,24 @@ if (nrow(forest_df) == 0) {
     mutate(
       term   = factor(term, levels = unique(term)),
       cohort = factor(cohort,
-                      levels = c("all", "HOHA", "COHA", "COCA"),
-                      labels = c("All", "HOHA", "COHA", "COCA"))
+                      levels = c("all", "HOHA", "COHA", "COCA"))
     )
 
   p_forest <- ggplot(forest_df,
-                     aes(x = or, y = term, colour = cohort,
-                         group = cohort)) +
+                     aes(x = or, y = term, colour = cohort, group = cohort)) +
     geom_vline(xintercept = 1, linetype = "dashed", colour = "grey40") +
     geom_errorbarh(aes(xmin = ci_low, xmax = ci_high),
                    height = 0.2,
                    position = position_dodge(width = 0.5)) +
-    geom_point(size = 2.5,
-               position = position_dodge(width = 0.5)) +
+    geom_point(size = 2.5, position = position_dodge(width = 0.5)) +
     scale_x_log10() +
-    scale_colour_manual(values = c("All"  = "#08306b",
+    scale_colour_manual(values = c("all"  = "#08306b",
                                    "HOHA" = "#d95f02",
                                    "COHA" = "#fdae6b",
                                    "COCA" = "#2c7fb8")) +
     labs(
-      title    = "Step 1: Risk Factors for Resistant BSI",
-      subtitle = "Adjusted ORs from conditional logistic regression (1:6 matched on sex + birth_year ±5y); UKHSA HOHA / COHA / COCA proxies",
+      title    = "Step 1: Risk Factors for Resistant BSI (fully adjusted)",
+      subtitle = "1:6 matched on sex + birth_year ±5y; UKHSA HOHA / COHA / COCA proxies; COVID = peri-index ±6w",
       x        = "Adjusted odds ratio (log scale)",
       y        = NULL,
       colour   = "Cohort"

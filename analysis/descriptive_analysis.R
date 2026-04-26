@@ -134,7 +134,19 @@ v_format_count_pct <- function(counts, total) {
 
 summarise_categorical <- function(data, var, var_label) {
   total_n <- nrow(data)
+  # Coerce missing-like values to a single explicit "Unknown" level so
+  # Table 1 shows a row for them. Step 1 / model code is unaffected —
+  # it reads the raw NA values from the dataset and uses complete-case
+  # analysis automatically (clogit drops rows with any predictor NA).
   data %>%
+    mutate(!!sym(var) := dplyr::case_when(
+      is.na(.data[[var]])                        ~ "Unknown",
+      as.character(.data[[var]]) == ""           ~ "Unknown",
+      as.character(.data[[var]]) == "NA"         ~ "Unknown",
+      tolower(as.character(.data[[var]])) == "missing"  ~ "Unknown",
+      tolower(as.character(.data[[var]])) == "unknown"  ~ "Unknown",
+      TRUE                                       ~ as.character(.data[[var]])
+    )) %>%
     count(!!sym(var)) %>%
     mutate(
       value = v_format_count_pct(n, total_n),
