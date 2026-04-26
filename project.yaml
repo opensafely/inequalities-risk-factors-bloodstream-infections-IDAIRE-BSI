@@ -3,7 +3,6 @@ version: '5.0'
 actions:
   generate_dataset:
     run: ehrql:v1 generate-dataset analysis/dataset_definition.py
-         --dummy-tables dummy_tables
          --output output/dataset.csv.gz
     outputs:
       highly_sensitive:
@@ -23,7 +22,6 @@ actions:
   # Step 1b: Combined dataset (ICD-10 hospital + SNOMED primary care BSI)
   generate_dataset_combined:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_combined.py
-         --dummy-tables dummy_tables
          --output output/dataset_combined.csv.gz
     outputs:
       highly_sensitive:
@@ -83,7 +81,6 @@ actions:
   # Step 3: Measures (monthly BSI rates per registered population)
   generate_measures:
     run: ehrql:v1 generate-measures analysis/measures_definition.py
-         --dummy-tables dummy_tables
          --output output/measures/:csv
     outputs:
       moderately_sensitive:
@@ -98,7 +95,6 @@ actions:
   # Step 4: Control cohort (no-BSI population for matching)
   generate_controls:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_controls.py
-         --dummy-tables dummy_tables
          --output output/dataset_controls.csv.gz
     outputs:
       highly_sensitive:
@@ -191,7 +187,6 @@ actions:
   generate_controls_inherited:
     run: ehrql:v1 generate-dataset
          analysis/dataset_definition_controls_inherited.py
-         --dummy-tables dummy_tables
          --output output/dataset_controls_inherited.csv.gz
     needs: [match_cases_controls]
     outputs:
@@ -257,7 +252,6 @@ actions:
   generate_controls_inherited_no_pericovid:
     run: ehrql:v1 generate-dataset
          analysis/dataset_definition_controls_inherited_no_pericovid.py
-         --dummy-tables dummy_tables
          --output output/dataset_controls_inherited_no_pericovid.csv.gz
     needs: [match_cases_controls_no_pericovid]
     outputs:
