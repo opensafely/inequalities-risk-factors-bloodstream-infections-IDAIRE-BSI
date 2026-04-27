@@ -202,8 +202,12 @@ actions:
         step1_or:           output/tables/step1_or_table.csv
         step1_n:            output/tables/step1_cohort_n.csv
         step1_vif:          output/tables/step1_vif.csv
-        step1_term_counts:  output/tables/step1_term_level_counts.csv
         step1_forest:       output/figures/fig_step1_forest.png
+      highly_sensitive:
+        # Term-level count diagnostic kept server-side for SDC audit.
+        # Not part of the release request — overlaps OR + cohort outputs
+        # and risks secondary disclosure / differencing if co-released.
+        step1_term_counts:  output/tables/step1_term_level_counts.csv
 
   # =====================================================================
   # SENSITIVITY BRANCH: peri-COVID excluded
@@ -269,5 +273,7 @@ actions:
         step1_sens_or:           output/tables/step1_sens_or_table.csv
         step1_sens_n:            output/tables/step1_sens_cohort_n.csv
         step1_sens_vif:          output/tables/step1_sens_vif.csv
-        step1_sens_term_counts:  output/tables/step1_sens_term_level_counts.csv
         step1_sens_forest:       output/figures/fig_step1_sens_forest.png
+      highly_sensitive:
+        # Same SDC reasoning as primary step1: kept server-side only.
+        step1_sens_term_counts:  output/tables/step1_sens_term_level_counts.csv
