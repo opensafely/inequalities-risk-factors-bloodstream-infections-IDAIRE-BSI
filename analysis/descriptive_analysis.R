@@ -606,15 +606,24 @@ comorbidity_labels <- c(
 )
 
 total_rounded <- round5(nrow(df))
-comorb_prev <- tibble(
+comorb_prev_full <- tibble(
   condition = comorbidity_labels,
-  prevalence = map_dbl(comorbidity_vars, ~ {
+  variable  = comorbidity_vars,
+  n_rounded = map_int(comorbidity_vars, ~ {
     n_true <- sum(df[[.x]], na.rm = TRUE)
-    n_rounded <- round5(n_true)
-    if (n_true > 0 & n_true <= 7) return(NA_real_)
-    round(100 * n_rounded / total_rounded, 1)
-  })
+    if (n_true > 0 & n_true <= 7) return(NA_integer_)
+    as.integer(round5(n_true))
+  }),
+  total_rounded = total_rounded
 ) %>%
+  mutate(prevalence = ifelse(is.na(n_rounded), NA_real_,
+                             round(100 * n_rounded / total_rounded, 1)))
+
+# Underlying CSV for fig_comorbidity_prevalence (figure-paired output).
+write_csv(comorb_prev_full, "output/tables/data_comorbidity_prevalence.csv",
+          na = "[REDACTED]")
+
+comorb_prev <- comorb_prev_full %>%
   filter(!is.na(prevalence)) %>%
   arrange(desc(prevalence)) %>%
   mutate(condition = fct_reorder(condition, prevalence))
@@ -696,6 +705,10 @@ imd_data <- df %>%
     imd_quintile = factor(imd_quintile,
                           levels = c("1 (most deprived)", "2", "3", "4", "5 (least deprived)"))
   )
+
+# Underlying CSV for fig_imd_distribution (figure-paired output).
+write_csv(imd_data, "output/tables/data_imd_distribution.csv",
+          na = "[REDACTED]")
 
 p7 <- ggplot(imd_data, aes(x = imd_quintile, y = n)) +
   geom_col(fill = "#c7e9b4") +

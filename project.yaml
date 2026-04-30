@@ -43,6 +43,8 @@ actions:
         data_age: output/tables/data_age_distribution.csv
         data_ethnicity: output/tables/data_ethnicity_distribution.csv
         data_region: output/tables/data_region_distribution.csv
+        data_comorb: output/tables/data_comorbidity_prevalence.csv
+        data_imd: output/tables/data_imd_distribution.csv
         fig_annual: output/figures/fig_cases_by_year.png
         fig_monthly: output/figures/fig_cases_by_year_month.png
         fig_age: output/figures/fig_age_distribution.png
@@ -68,6 +70,10 @@ actions:
         data_age: output/tables_combined/data_age_distribution.csv
         data_ethnicity: output/tables_combined/data_ethnicity_distribution.csv
         data_region: output/tables_combined/data_region_distribution.csv
+        data_year: output/tables_combined/data_cases_by_year.csv
+        data_year_month: output/tables_combined/data_cases_by_year_month.csv
+        data_comorb: output/tables_combined/data_comorbidity_prevalence.csv
+        data_imd: output/tables_combined/data_imd_distribution.csv
         fig_annual: output/figures_combined/fig_cases_by_year.png
         fig_monthly: output/figures_combined/fig_cases_by_year_month.png
         fig_age: output/figures_combined/fig_age_distribution.png
