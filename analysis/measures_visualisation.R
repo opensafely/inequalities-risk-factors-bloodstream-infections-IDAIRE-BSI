@@ -162,8 +162,24 @@ save_fig(p_rate_overall, "fig_rate_overall", w = 12, h = 6)
 # =====================================================================
 
 plot_by_group <- function(measure_path, group_col, title, subtitle,
-                         palette = NULL, n_facets = 1) {
+                         palette = NULL, levels_to_keep = NULL, n_facets = 1) {
   df <- read_measure(measure_path, group_col = group_col)
+
+  # Drop NA / unknown / missing levels before plotting AND before
+  # writing the underlying CSV. Case-insensitive so that "NA"/"na",
+  # "Missing"/"missing", "Unknown"/"unknown", "N/A", and empty strings
+  # all get filtered (Codex round-3 audit P0 — region uses literal "NA"
+  # in some cells, age_band encoding uses lowercase "missing").
+  if (!is.null(levels_to_keep)) {
+    df <- df %>% filter(.data[[group_col]] %in% levels_to_keep)
+  } else {
+    drop_strings <- c("na", "n/a", "missing", "unknown", "")
+    df <- df %>% filter(
+      !is.na(.data[[group_col]]),
+      !tolower(as.character(.data[[group_col]])) %in% drop_strings
+    )
+  }
+
   data_path <- file.path(
     "output/tables_measures",
     paste0("data_", tools::file_path_sans_ext(basename(measure_path)), ".csv")
@@ -191,7 +207,8 @@ plot_by_group <- function(measure_path, group_col, title, subtitle,
 p_bsi_imd <- plot_by_group(
   "output/measures/bsi_rate_by_imd.csv", "imd_quintile",
   "BSI Rate by IMD Quintile",
-  "1 = most deprived, 5 = least deprived | Cutoff Jun 2025"
+  "1 = most deprived, 5 = least deprived | Cutoff Jun 2025",
+  levels_to_keep = c("1 (most deprived)", "2", "3", "4", "5 (least deprived)")
 )
 save_fig(p_bsi_imd, "fig_bsi_rate_by_imd")
 
@@ -199,7 +216,8 @@ save_fig(p_bsi_imd, "fig_bsi_rate_by_imd")
 p_res_imd <- plot_by_group(
   "output/measures/resistant_bsi_rate_by_imd.csv", "imd_quintile",
   "Resistant BSI Rate by IMD Quintile",
-  "1 = most deprived, 5 = least deprived | Cutoff Jun 2025"
+  "1 = most deprived, 5 = least deprived | Cutoff Jun 2025",
+  levels_to_keep = c("1 (most deprived)", "2", "3", "4", "5 (least deprived)")
 )
 save_fig(p_res_imd, "fig_resistant_rate_by_imd")
 
@@ -220,12 +238,15 @@ p_bsi_age <- plot_by_group(
 save_fig(p_bsi_age, "fig_bsi_rate_by_age")
 
 # --- 3e. BSI rate by sex ---
+# intersex / unknown counts are SDC-redacted to NA in the released
+# measures CSV, so they would render as legend keys with no lines.
+# Restrict to male/female and simplify the palette accordingly.
 p_bsi_sex <- plot_by_group(
   "output/measures/bsi_rate_by_sex.csv", "sex",
   "BSI Rate by Sex",
   "Cutoff Jun 2025",
-  palette = c("female" = "#c994c7", "male" = "#3690c0",
-              "intersex" = "#fdae6b", "unknown" = "grey60")
+  palette = c("female" = "#c994c7", "male" = "#3690c0"),
+  levels_to_keep = c("male", "female")
 )
 save_fig(p_bsi_sex, "fig_bsi_rate_by_sex", w = 11, h = 5)
 

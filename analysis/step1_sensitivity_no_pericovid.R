@@ -108,8 +108,25 @@ df_controls <- df_controls %>% mutate(across(all_of(chr_cols), as.character))
 df <- bind_rows(df_cases, df_controls) %>%
   mutate(
     case = as.integer(case),
-    imd_quintile         = factor(imd_quintile),
-    ethnicity6           = factor(ethnicity6),
+    # IMD: ref = quintile 5 (least deprived). NHS / IMD2019 convention is
+    # quintile 1 = most deprived; without an explicit levels vector R falls
+    # back to alphabetical order, which makes "1 (most deprived)" the
+    # reference and inverts the sign of every IMD OR. Place "5 (least
+    # deprived)" first so OR > 1 means more deprivation = higher risk.
+    imd_quintile         = factor(imd_quintile,
+                                  levels = c("5 (least deprived)",
+                                             "4", "3", "2",
+                                             "1 (most deprived)",
+                                             "unknown")),
+    # Ethnicity: ref = White (UK epidemiology convention). Alphabetical
+    # default would set "Asian or Asian British" as reference.
+    ethnicity6           = factor(ethnicity6,
+                                  levels = c("White",
+                                             "Asian or Asian British",
+                                             "Black or Black British",
+                                             "Chinese or Other Ethnic Groups",
+                                             "Mixed",
+                                             "Missing")),
     frailty              = factor(frailty,
                                   levels = c("none", "mild", "moderate", "severe")),
     abx_prior_year_cat   = factor(abx_prior_year_cat,
@@ -243,6 +260,31 @@ fit_tiered <- function(data, cohort) {
 # =====================================================================
 or_raw <- imap_dfr(cohorts, function(d, name) fit_tiered(d, name))
 
+
+# =====================================================================
+# FIT COUNT SANITY CHECK (Codex round-3 audit P1)
+# =====================================================================
+# `fit_one` returns an empty tibble on clogit failure. Sensitivity branch
+# is more vulnerable to non-convergence than the primary because peri-
+# COVID exclusion shrinks every cohort. Expect 12 crude + 12 inequality +
+# 1 fully-adjusted = 25 fits per cohort (covid_6w not in PREDICTORS here).
+expected_per_cohort <- length(PREDICTORS) * 2L + 1L
+fit_counts <- or_raw %>%
+  distinct(cohort, model_type, predictor) %>%
+  count(cohort, name = "n_fits")
+cat("\nFits per cohort (expected ", expected_per_cohort,
+    " each):\n", sep = "")
+print(fit_counts)
+short <- fit_counts %>% filter(n_fits < expected_per_cohort)
+if (nrow(short) > 0) {
+  warning(
+    "Sensitivity: some cohorts have fewer fits than expected — clogit ",
+    "may have failed silently for at least one (cohort, model, predictor):\n",
+    paste(capture.output(print(short)), collapse = "\n")
+  )
+}
+
+
 # Term-keyed sparse suppression: parse term -> source variable + level.
 parse_term_source <- function(term, predictors) {
   matches <- predictors[startsWith(term, predictors)]
@@ -345,6 +387,37 @@ cat("  Saved", basename(OUT_VIF), "\n")
 # =====================================================================
 # FOREST PLOT — fully adjusted only
 # =====================================================================
+# Map broom term names to human-readable labels for the forest plot.
+# Mirror of TERM_LABELS in step1_conditional_logistic.R; covid_6w entry
+# is harmless here because covid_6w is not in PREDICTORS in this branch
+# and therefore never appears as a term.
+TERM_LABELS <- c(
+  "diabetesTRUE"             = "Diabetes",
+  "ckd35TRUE"                = "CKD stage 3-5",
+  "copdTRUE"                 = "COPD",
+  "cancerTRUE"               = "Cancer",
+  "immunosuppression_dxTRUE" = "Immunosuppression",
+  "care_homeTRUE"            = "Care home",
+  "abx_6wTRUE"               = "Antibiotics +/-6w of index",
+  "covid_6wTRUE"             = "COVID-19 +/-6w of index",
+  "frailtymild"              = "Frailty: mild (vs none)",
+  "frailtymoderate"          = "Frailty: moderate (vs none)",
+  "frailtysevere"            = "Frailty: severe (vs none)",
+  "abx_prior_year_cat1"      = "Abx prior year: 1 (vs 0)",
+  "abx_prior_year_cat2-3"    = "Abx prior year: 2-3 (vs 0)",
+  "abx_prior_year_cat4+"     = "Abx prior year: 4+ (vs 0)",
+  "imd_quintile4"                  = "IMD Q4 (vs Q5)",
+  "imd_quintile3"                  = "IMD Q3 (vs Q5)",
+  "imd_quintile2"                  = "IMD Q2 (vs Q5)",
+  "imd_quintile1 (most deprived)"  = "IMD Q1 most deprived (vs Q5)",
+  "imd_quintileunknown"            = "IMD: unknown (vs Q5)",
+  "ethnicity6Asian or Asian British"         = "Asian or Asian British (vs White)",
+  "ethnicity6Black or Black British"         = "Black or Black British (vs White)",
+  "ethnicity6Chinese or Other Ethnic Groups" = "Chinese or Other (vs White)",
+  "ethnicity6Mixed"                          = "Mixed (vs White)",
+  "ethnicity6Missing"                        = "Ethnicity: missing (vs White)"
+)
+
 forest_df <- or_table %>%
   filter(model_type == "fully_adj",
          !is.na(or), !is.na(ci_low), !is.na(ci_high))
@@ -358,12 +431,15 @@ if (nrow(forest_df) == 0) {
 } else {
   forest_df <- forest_df %>%
     mutate(
-      term   = factor(term, levels = unique(term)),
+      label = ifelse(term %in% names(TERM_LABELS),
+                     unname(TERM_LABELS[term]),
+                     term),
+      label  = factor(label, levels = unique(label)),
       cohort = factor(cohort, levels = c("all", "HOHA", "COHA", "COCA"))
     )
 
   p_forest <- ggplot(forest_df,
-                     aes(x = or, y = term, colour = cohort, group = cohort)) +
+                     aes(x = or, y = label, colour = cohort, group = cohort)) +
     geom_vline(xintercept = 1, linetype = "dashed", colour = "grey40") +
     geom_errorbarh(aes(xmin = ci_low, xmax = ci_high),
                    height = 0.2, position = position_dodge(width = 0.5)) +
