@@ -121,12 +121,29 @@ df <- df %>%
       has_amr == "True" | has_amr == "TRUE" | has_amr == TRUE | has_amr == "1"
     ),
     # Numeric age (used linearly + quadratically)
-    age = suppressWarnings(as.numeric(age)),
-    # Sex: ref = female (UK BSI/sepsis convention). intersex / unknown
-    # are typically very small and SDC-redacted; if they survive
-    # rounding, the sparse-row rule will suppress their OR.
-    sex = factor(sex,
-                 levels = c("female", "male", "intersex", "unknown")),
+    age = suppressWarnings(as.numeric(age))
+  )
+
+# Filter sex to male / female only BEFORE setting factor levels.
+# In Round 2 release data, intersex and unknown each had ~10 patients
+# (already at SDC redaction threshold), and including them in the
+# unconditional logistic design causes complete/quasi-separation on
+# almost every PREDICTOR × sex cell, which makes glm() fail to
+# converge → profile.glm() inside broom::tidy(conf.int = TRUE) errors
+# out → the whole map chain dies. Excluding them is consistent with
+# step1's effective behaviour (intersex / unknown are SDC-suppressed
+# after matching) and removes the convergence hazard.
+sex_pre  <- nrow(df)
+df <- df %>% filter(sex %in% c("male", "female"))
+sex_post <- nrow(df)
+cat("Filtered sex to male/female: kept", sex_post,
+    "of", sex_pre, "rows (",
+    sex_pre - sex_post, "intersex/unknown/NA dropped).\n")
+
+df <- df %>%
+  mutate(
+    # Sex: ref = female (UK BSI/sepsis convention).
+    sex = factor(sex, levels = c("female", "male")),
     # IMD: ref = quintile 5 (least deprived). Same as Step 1.
     imd_quintile = factor(imd_quintile,
                           levels = c("5 (least deprived)",
@@ -206,6 +223,33 @@ make_formula <- function(focal_vars, extra_adjust) {
   as.formula(paste("has_amr_int ~", paste(rhs, collapse = " + ")))
 }
 
+# Wald-CI fallback for cases where the fit converged but profile
+# likelihood CI fails (broom -> confint.glm -> profile.glm). Wald CI
+# is symmetric on the linear predictor, so we exponentiate around the
+# point estimate. Used only when broom's profile path errors out;
+# unconverged fits are caught earlier and skipped.
+tidy_glm_safe <- function(m) {
+  out <- tryCatch(
+    broom::tidy(m, exponentiate = TRUE, conf.int = TRUE),
+    error = function(e) {
+      message("  profile CI failed (", conditionMessage(e),
+              "); falling back to Wald CI.")
+      coefs <- summary(m)$coefficients
+      z <- qnorm(0.975)
+      tibble::tibble(
+        term      = rownames(coefs),
+        estimate  = exp(coefs[, "Estimate"]),
+        conf.low  = exp(coefs[, "Estimate"] - z * coefs[, "Std. Error"]),
+        conf.high = exp(coefs[, "Estimate"] + z * coefs[, "Std. Error"]),
+        std.error = coefs[, "Std. Error"],
+        statistic = coefs[, "z value"],
+        p.value   = coefs[, "Pr(>|z|)"]
+      )
+    }
+  )
+  out
+}
+
 fit_one <- function(data, cohort, model_type, predictor,
                     focal_vars, extra_adjust) {
   f <- make_formula(focal_vars, extra_adjust)
@@ -219,7 +263,17 @@ fit_one <- function(data, cohort, model_type, predictor,
   )
   if (is.null(m)) return(tibble())
 
-  tidy(m, exponentiate = TRUE, conf.int = TRUE) %>%
+  # Skip non-converged fits before tidy(): otherwise profile.glm()
+  # inside broom::tidy(conf.int = TRUE) raises "Original fit had no
+  # converged" and the entire map chain dies. fit_count assertion
+  # downstream will surface the missing rows so they aren't silent.
+  if (!isTRUE(m$converged)) {
+    message("glm did not converge [", cohort, " / ", model_type,
+            " / ", predictor, "] — skipping.")
+    return(tibble())
+  }
+
+  tidy_glm_safe(m) %>%
     # Drop intercept (unconditional logistic emits one; not informative).
     filter(term != "(Intercept)") %>%
     transmute(
