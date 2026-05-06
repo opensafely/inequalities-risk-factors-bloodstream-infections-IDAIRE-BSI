@@ -215,6 +215,29 @@ actions:
         # and risks secondary disclosure / differencing if co-released.
         step1_term_counts:  output/tables/step1_term_level_counts.csv
 
+  # Step 7b: Within-BSI resistance risk factors. Unconditional logistic
+  # regression of has_amr on the full hospital-only BSI cohort (cases =
+  # has_amr TRUE; comparator = has_amr FALSE), with age and sex always
+  # in the model (no 1:6 matching, so they cannot be matched out as in
+  # step1_conditional_logistic). Complements step 7 by answering the
+  # within-BSI clinical question: given a BSI patient, what predicts
+  # resistance? Same 4-cohort split (all / HOHA / COHA / COCA) and
+  # same 3 model tiers (age_sex_adj / inequality_adj / fully_adj).
+  step1b_within_bsi:
+    run: r:v2 analysis/step1b_within_bsi.R
+    needs: [generate_dataset]
+    outputs:
+      moderately_sensitive:
+        step1b_or:           output/tables/step1b_or_table.csv
+        step1b_n:            output/tables/step1b_cohort_n.csv
+        step1b_vif:          output/tables/step1b_vif.csv
+        step1b_forest:       output/figures/fig_step1b_forest.png
+      highly_sensitive:
+        # Term-level count diagnostic. Server-only for the same SDC
+        # reasoning as step1: co-releasing exact term-level counts
+        # alongside the OR table risks reconstructive disclosure.
+        step1b_term_counts:  output/tables/step1b_term_level_counts.csv
+
   # =====================================================================
   # SENSITIVITY BRANCH: peri-COVID excluded
   # =====================================================================
