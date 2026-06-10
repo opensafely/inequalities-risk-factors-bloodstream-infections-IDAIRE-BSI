@@ -238,6 +238,25 @@ actions:
         # alongside the OR table risks reconstructive disclosure.
         step1b_term_counts:  output/tables/step1b_term_level_counts.csv
 
+  # Step 7c: within-BSI sensitivity, peri-COVID excluded. Same
+  # unconditional design as step1b_within_bsi but drops BSI patients
+  # with covid_6w == TRUE and removes covid_6w from the predictor set,
+  # to test whether the antibiotic / frailty / IMD / ethnicity
+  # associations hold once the differential-testing covid artefact is
+  # removed. Reads the same dataset.csv.gz; the exclusion is applied
+  # inside the R script, so no new ehrql extraction is needed.
+  step1b_sensitivity_no_pericovid:
+    run: r:v2 analysis/step1b_sensitivity_no_pericovid.R
+    needs: [generate_dataset]
+    outputs:
+      moderately_sensitive:
+        step1b_sens_or:      output/tables/step1b_sens_or_table.csv
+        step1b_sens_n:       output/tables/step1b_sens_cohort_n.csv
+        step1b_sens_vif:     output/tables/step1b_sens_vif.csv
+        step1b_sens_forest:  output/figures/fig_step1b_sens_forest.png
+      highly_sensitive:
+        step1b_sens_term_counts:  output/tables/step1b_sens_term_level_counts.csv
+
   # =====================================================================
   # SENSITIVITY BRANCH: peri-COVID excluded
   # =====================================================================
@@ -306,3 +325,66 @@ actions:
       highly_sensitive:
         # Same SDC reasoning as primary step1: kept server-side only.
         step1_sens_term_counts:  output/tables/step1_sens_term_level_counts.csv
+
+  # =====================================================================
+  # ROUND 4 ADDITIONS: ITS, eFI coverage, mediation, univariate OR table
+  # All restrict to the 2017-06 to 2025-06 analytic window at the R layer.
+  # =====================================================================
+
+  # Interrupted time-series (COVID-Collateral method): segmented
+  # quasi-Poisson on monthly resistance-coded rate + IMD x period
+  # interaction (Q2 widening formal test).
+  its_analysis:
+    run: r:v2 analysis/its_analysis.R
+    needs: [generate_measures]
+    outputs:
+      moderately_sensitive:
+        table_its_estimates:    output/tables_its/its_estimates.csv
+        table_its_imd:          output/tables_its/its_imd_interaction.csv
+        fig_its_resistant:      output/figures_its/fig_its_resistant_rate.png
+        fig_its_imd:            output/figures_its/fig_its_imd_interaction.png
+
+  # eFI coverage descriptive: decides whether the efi_cod numeric score
+  # is usable as a primary frailty measure or only a sensitivity.
+  efi_coverage:
+    run: r:v2 analysis/efi_coverage.R
+    needs: [generate_dataset]
+    outputs:
+      moderately_sensitive:
+        efi_cov_overall:   output/tables/efi_coverage_overall.csv
+        efi_score_dist:    output/tables/efi_score_distribution.csv
+        efi_cat_dist:      output/tables/efi_category_distribution.csv
+        efi_cov_ageband:   output/tables/efi_coverage_by_ageband.csv
+        efi_cov_year:      output/tables/efi_coverage_by_year.csv
+        efi_hist_bins:     output/tables/efi_score_hist_bins.csv
+        efi_fig_year:      output/figures/fig_efi_coverage_by_year.png
+        efi_fig_hist:      output/figures/fig_efi_score_hist.png
+
+  # Deprivation-gradient mediation (sequential-adjustment difference
+  # method on clogit; r:v2 has no formal mediation package). Q3 drivers.
+  mediation_analysis:
+    run: r:v2 analysis/mediation_analysis.R
+    needs:
+      - generate_dataset
+      - prepare_resistant_cases
+      - match_cases_controls
+      - generate_controls_inherited
+    outputs:
+      moderately_sensitive:
+        med_sequential:    output/tables/mediation_sequential.csv
+        med_block_share:   output/tables/mediation_block_share.csv
+        med_n:             output/tables/mediation_n.csv
+        med_fig_waterfall: output/figures/fig_mediation_waterfall.png
+
+  # Univariate (crude) OR table over ~58 patient characteristics, matched
+  # cohort (Matt Inada-Kim's Sepsis & HI layout). Crude estimand only.
+  step1_univariate_or:
+    run: r:v2 analysis/step1_univariate_or.R
+    needs: [match_cases_controls, generate_controls_inherited, generate_dataset]
+    outputs:
+      moderately_sensitive:
+        univ_or: output/tables/step1_univariate_or_table.csv
+        univ_n:  output/tables/step1_univariate_cohort_n.csv
+      highly_sensitive:
+        # SDC-rounded per-level case/control counts behind each OR row.
+        univ_term_counts: output/tables/step1_univariate_term_counts.csv

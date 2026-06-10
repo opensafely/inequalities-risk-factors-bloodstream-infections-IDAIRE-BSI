@@ -258,6 +258,12 @@
       "downloaded_at": "2026-04-09 17:06:28.822738Z",
       "sha": "264ac46a46f185adf2d8068efc0f2eaab4715d72"
     },
+    "nhsd-primary-care-domain-refsets-efi_cod.csv": {
+      "id": "nhsd-primary-care-domain-refsets/efi_cod/20211221",
+      "url": "https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/efi_cod/20211221/",
+      "downloaded_at": "2026-06-10 10:40:42.021336Z",
+      "sha": "479c8ea23edf72d0ab53a96ec684ec91e2974e8e"
+    },
     "opensafely-house-bound.csv": {
       "id": "opensafely/house-bound/705feb78",
       "url": "https://www.opencodelists.org/codelist/opensafely/house-bound/705feb78/",

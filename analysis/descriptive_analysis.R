@@ -86,6 +86,12 @@ cat("Dataset loaded:", nrow(df), "patients\n")
 cat("  All BSI:", nrow(df), "\n")
 cat("  Resistant (has_amr):", sum(df$has_amr, na.rm = TRUE), "\n")
 
+# Analytic study window (2017-06-01 to 2025-06-30): 2017 onboarding ramp +
+# 2025 HES lag are artefacts; restrict at analysis layer (extraction not re-run).
+win_pre <- nrow(df)
+df <- df %>% filter(as.Date(index_date) >= as.Date("2017-06-01"), as.Date(index_date) <= as.Date("2025-06-30"))
+cat("Study-window restriction (2017-06 to 2025-06):", nrow(df), "of", win_pre, "kept.\n")
+
 
 # =====================================================================
 # DISCLOSURE CONTROL FUNCTIONS

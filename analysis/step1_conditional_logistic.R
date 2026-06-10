@@ -169,6 +169,27 @@ stopifnot("bsi_acquisition" %in% names(df))
 
 
 # =====================================================================
+# ANALYTIC STUDY WINDOW (2017-06-01 to 2025-06-30)
+# =====================================================================
+# The full extraction runs 2017-01 to 2025-12, but the first months of
+# 2017 reflect OpenSAFELY onboarding ramp-up and the final months of
+# 2025 reflect HES delayed submission / incomplete coding. Both tails
+# are data artefacts, not true incidence, so every analysis is
+# restricted to this window AT THE ANALYSIS LAYER (extraction and
+# matching are NOT re-run). A case and its matched controls share one
+# index_date (controls inherit the case index_date), so this filter
+# keeps or drops whole matched sets and never breaks a matching pair.
+STUDY_START <- as.Date("2017-06-01")
+STUDY_END   <- as.Date("2025-06-30")
+stopifnot("index_date" %in% names(df))
+win_pre <- nrow(df)
+df <- df %>% filter(as.Date(index_date) >= STUDY_START,
+                    as.Date(index_date) <= STUDY_END)
+cat("Study-window restriction (", format(STUDY_START), "to",
+    format(STUDY_END), "): kept", nrow(df), "of", win_pre, "rows.\n")
+
+
+# =====================================================================
 # COHORT DEFINITIONS (UKHSA HOHA / COHA / COCA via case-side label)
 # =====================================================================
 case_acq <- df %>%
@@ -466,9 +487,15 @@ TERM_LABELS <- c(
   "ethnicity6Missing"                        = "Ethnicity: missing (vs White)"
 )
 
+# Forest plot drops the missing/unknown ascertainment-artefact rows
+# (ethnicity6Missing, imd_quintileunknown): their OR < 1 reflects
+# incomplete coding, not a protective effect. They stay IN the model
+# (so those patients are not dropped) but are not displayed, mirroring
+# how NA/unknown strata are handled in the rate plots (Vicki feedback).
 forest_df <- or_table %>%
   filter(model_type == "fully_adj",
-         !is.na(or), !is.na(ci_low), !is.na(ci_high))
+         !is.na(or), !is.na(ci_low), !is.na(ci_high),
+         !grepl("Missing$|unknown$", term))
 
 if (nrow(forest_df) == 0) {
   p_forest <- ggplot() +

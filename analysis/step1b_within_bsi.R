@@ -173,6 +173,21 @@ stopifnot("bsi_acquisition" %in% names(df))
 stopifnot("age"             %in% names(df))
 stopifnot("sex"             %in% names(df))
 
+# Analytic study window (2017-06-01 to 2025-06-30). The full extraction
+# runs 2017-01 to 2025-12, but the first months of 2017 (OpenSAFELY
+# onboarding ramp) and the final months of 2025 (HES submission lag) are
+# data artefacts, not true incidence. Applied at the analysis layer;
+# extraction is not re-run. Unconditional design, so this restricts the
+# BSI cohort by index_date directly.
+STUDY_START <- as.Date("2017-06-01")
+STUDY_END   <- as.Date("2025-06-30")
+stopifnot("index_date" %in% names(df))
+win_pre <- nrow(df)
+df <- df %>% filter(as.Date(index_date) >= STUDY_START,
+                    as.Date(index_date) <= STUDY_END)
+cat("Study-window restriction (", format(STUDY_START), "to",
+    format(STUDY_END), "): kept", nrow(df), "of", win_pre, "BSI patients.\n")
+
 
 # =====================================================================
 # COHORT DEFINITIONS (same as step1: all + UKHSA HOHA / COHA / COCA)
@@ -477,13 +492,21 @@ TERM_LABELS <- c(
   "ethnicity6Missing"                        = "Ethnicity: missing (vs White)"
 )
 
-# Adjustment-only terms that should NOT appear on the forest plot.
+# Terms that should NOT appear on the forest plot:
+#   - adjustment-only nuisance covariates (age, age^2, sex levels)
+#   - missing/unknown ascertainment-artefact rows (ethnicity6Missing,
+#     imd_quintileunknown): their OR < 1 reflects incomplete coding,
+#     not a protective effect. They stay IN the model but are not
+#     displayed, mirroring the rate-plot treatment of NA/unknown
+#     strata (Vicki feedback).
 ADJUST_TERMS_PATTERN <- "^(age$|I\\(age\\^2\\)|sex[a-z]+)"
+ARTEFACT_TERMS_PATTERN <- "Missing$|unknown$"
 
 forest_df <- or_table %>%
   filter(model_type == "fully_adj",
          !is.na(or), !is.na(ci_low), !is.na(ci_high)) %>%
-  filter(!grepl(ADJUST_TERMS_PATTERN, term))
+  filter(!grepl(ADJUST_TERMS_PATTERN, term),
+         !grepl(ARTEFACT_TERMS_PATTERN, term))
 
 if (nrow(forest_df) == 0) {
   p_forest <- ggplot() +

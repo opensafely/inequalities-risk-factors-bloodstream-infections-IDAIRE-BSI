@@ -110,6 +110,8 @@ from analysis.clinical_risk_grps import (
     has_learning_disability,
     # Additional risk factors (CPRD paper)
     get_frailty,
+    get_efi_score,
+    get_efi_category,
     has_housebound,
     has_pad,
     has_vte,
@@ -442,6 +444,11 @@ dataset.learning_disability = has_learning_disability(index_date)
 # ADDITIONAL RISK FACTORS (from CPRD paper)
 # =====================================================================
 dataset.frailty = get_frailty(index_date)
+# Electronic Frailty Index: continuous score + Clift category. Coverage
+# in TPP is uncertain (see efi_coverage.R); reported alongside the QOF
+# frailty refset, used as a sensitivity unless coverage is adequate.
+dataset.efi_score = get_efi_score(index_date)
+dataset.efi_category = get_efi_category(index_date)
 dataset.housebound = has_housebound(index_date)
 dataset.pad = has_pad(index_date)
 dataset.vte = has_vte(index_date)

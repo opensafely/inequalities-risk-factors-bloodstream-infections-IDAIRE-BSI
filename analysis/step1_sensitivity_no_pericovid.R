@@ -142,6 +142,15 @@ df <- bind_rows(df_cases, df_controls) %>%
 stopifnot("set_id"          %in% names(df))
 stopifnot("bsi_acquisition" %in% names(df))
 
+# Analytic study window (2017-06-01 to 2025-06-30); see step1_conditional_logistic.R.
+# Whole matched sets kept/dropped by case index_date (controls inherit it).
+STUDY_START <- as.Date("2017-06-01")
+STUDY_END   <- as.Date("2025-06-30")
+stopifnot("index_date" %in% names(df))
+win_pre <- nrow(df)
+df <- df %>% filter(as.Date(index_date) >= STUDY_START, as.Date(index_date) <= STUDY_END)
+cat("Study-window restriction:", nrow(df), "of", win_pre, "rows kept.\n")
+
 
 # =====================================================================
 # COHORT DEFINITIONS (UKHSA HOHA / COHA / COCA via case-side label)

@@ -56,9 +56,10 @@ cat("  With AMR:", sum(df$has_amr, na.rm = TRUE), "patients\n")
 # monthly BSI counts collapsed from ~5,200 in 2025-09 to 2,155 in
 # 2025-11 and 80 in 2025-12, which is an artefact not a real decline.
 # Primary trend cutoff is 2025-06-30, matching the manuscript window.
+TREND_START_DATE <- as.Date("2017-06-01")  # 2017 onboarding ramp + 2025 HES lag are artefacts
 TREND_END_DATE <- as.Date("2025-06-30")
 
-df <- df %>% filter(index_date <= TREND_END_DATE)
+df <- df %>% filter(index_date >= TREND_START_DATE, index_date <= TREND_END_DATE)
 cat("  After trend cutoff (", format(TREND_END_DATE), "):", nrow(df),
     "patients\n")
 

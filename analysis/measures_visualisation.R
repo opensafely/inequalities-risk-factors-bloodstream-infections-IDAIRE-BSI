@@ -24,6 +24,7 @@ library(patchwork)
 # =====================================================================
 # CONSTANTS
 # =====================================================================
+TREND_START_DATE <- as.Date("2017-06-01")  # 2017 onboarding ramp + 2025 HES lag are artefacts
 TREND_END_DATE  <- as.Date("2025-06-30")
 # Annualise the per-month measures rates to per-100,000 person-years.
 # OpenSAFELY measures emit `ratio = numerator / denominator` per
@@ -51,7 +52,7 @@ read_measure <- function(path, group_col = NULL) {
       denominator    = as.numeric(denominator),
       rate_per_100k_person_yr = ratio * PER_100K_FACTOR
     ) %>%
-    filter(interval_start <= TREND_END_DATE)
+    filter(interval_start >= TREND_START_DATE, interval_start <= TREND_END_DATE)
   if (!is.null(group_col) && group_col %in% names(df)) {
     df[[group_col]] <- as.character(df[[group_col]])
   }

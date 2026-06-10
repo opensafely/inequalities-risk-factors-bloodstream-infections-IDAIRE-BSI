@@ -47,6 +47,7 @@ primis-covid19-vacc-uptake/longres/v2.5
 nhsd-primary-care-domain-refsets/mildfrail_cod/20250912
 nhsd-primary-care-domain-refsets/modfrail_cod/20250912
 nhsd-primary-care-domain-refsets/sevfrail_cod/20250912
+nhsd-primary-care-domain-refsets/efi_cod/20211221
 opensafely/house-bound/705feb78
 opensafely/peripheral_arterial_disease/4576e1d1
 nhsd-primary-care-domain-refsets/vte_cod/20250912

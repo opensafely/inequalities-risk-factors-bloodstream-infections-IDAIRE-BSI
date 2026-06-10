@@ -62,6 +62,11 @@ cat("  Resistant (has_amr legacy):", sum(df$has_amr, na.rm = TRUE), "\n")
 cat("  Resistant (has_amr_same_event):",
     sum(df$has_amr_same_event, na.rm = TRUE), "\n")
 
+# Analytic study window (2017-06-01 to 2025-06-30); see descriptive_analysis.R.
+win_pre <- nrow(df)
+df <- df %>% filter(as.Date(index_date) >= as.Date("2017-06-01"), as.Date(index_date) <= as.Date("2025-06-30"))
+cat("Study-window restriction (2017-06 to 2025-06):", nrow(df), "of", win_pre, "kept.\n")
+
 
 # =====================================================================
 # DISCLOSURE CONTROL FUNCTIONS
