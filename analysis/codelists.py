@@ -276,13 +276,6 @@ sevfrail_codes = codelist_from_csv(
     column="code",
 )
 
-# Electronic Frailty Index (single SNOMED concept; continuous score in
-# numeric_value). See get_efi_category in clinical_risk_grps.py.
-efi_score_codes = codelist_from_csv(
-    "codelists/nhsd-primary-care-domain-refsets-efi_cod.csv",
-    column="code",
-)
-
 # Housebound
 housebound_codes = codelist_from_csv(
     "codelists/opensafely-house-bound.csv",

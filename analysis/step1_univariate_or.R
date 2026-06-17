@@ -160,17 +160,13 @@ EXPOSURES <- c(
 )
 
 # ---------------------------------------------------------------------
-# HOOK: eFI category variable (another agent is building the electronic
-# Frailty Index). When that variable is added to dataset_definition.py
-# AND dataset_definition_controls_inherited.py, add its column name(s)
-# here and (if categorical) register reference levels in FACTOR_LEVELS
-# below. Example once ready:
-#   EXTRA_VARS <- c("efi_category")
-# and add to FACTOR_LEVELS:
-#   efi_category = c("fit", "mild", "moderate", "severe")
-# Nothing else needs to change — the fitter, SDC suppression, and the
-# counts diagnostic all iterate over CHARACTERISTICS, so a new entry is
-# picked up automatically.
+# HOOK: extra characteristics. To add a new variable to the univariate
+# table, put its column name here and (if categorical) register its
+# reference levels in FACTOR_LEVELS below. The fitter, SDC suppression,
+# and counts diagnostic all iterate over CHARACTERISTICS, so a new entry
+# is picked up automatically. (The electronic Frailty Index was trialled
+# but had only ~2.1% coverage in TPP, so it is not included; frailty is
+# captured by the QOF frailty refset already in FRAILTY_MULTIMORB.)
 # ---------------------------------------------------------------------
 EXTRA_VARS <- character(0)
 

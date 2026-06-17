@@ -4,6 +4,7 @@ actions:
   generate_dataset:
     run: ehrql:v1 generate-dataset analysis/dataset_definition.py
          --output output/dataset.csv.gz
+         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset.csv.gz
@@ -23,6 +24,7 @@ actions:
   generate_dataset_combined:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_combined.py
          --output output/dataset_combined.csv.gz
+         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset_combined.csv.gz
@@ -88,6 +90,7 @@ actions:
   generate_measures:
     run: ehrql:v1 generate-measures analysis/measures_definition.py
          --output output/measures/:csv
+         --dummy-tables dummy_tables
     outputs:
       moderately_sensitive:
         bsi_rate: output/measures/bsi_rate.csv
@@ -102,6 +105,7 @@ actions:
   generate_controls:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_controls.py
          --output output/dataset_controls.csv.gz
+         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset_controls.csv.gz
@@ -194,6 +198,7 @@ actions:
     run: ehrql:v1 generate-dataset
          analysis/dataset_definition_controls_inherited.py
          --output output/dataset_controls_inherited.csv.gz
+         --dummy-tables dummy_tables
     needs: [match_cases_controls]
     outputs:
       highly_sensitive:
@@ -305,6 +310,7 @@ actions:
     run: ehrql:v1 generate-dataset
          analysis/dataset_definition_controls_inherited_no_pericovid.py
          --output output/dataset_controls_inherited_no_pericovid.csv.gz
+         --dummy-tables dummy_tables
     needs: [match_cases_controls_no_pericovid]
     outputs:
       highly_sensitive:
@@ -327,7 +333,7 @@ actions:
         step1_sens_term_counts:  output/tables/step1_sens_term_level_counts.csv
 
   # =====================================================================
-  # ROUND 4 ADDITIONS: ITS, eFI coverage, mediation, univariate OR table
+  # ROUND 4 ADDITIONS: ITS, mediation, univariate OR table
   # All restrict to the 2017-06 to 2025-06 analytic window at the R layer.
   # =====================================================================
 
@@ -343,22 +349,6 @@ actions:
         table_its_imd:          output/tables_its/its_imd_interaction.csv
         fig_its_resistant:      output/figures_its/fig_its_resistant_rate.png
         fig_its_imd:            output/figures_its/fig_its_imd_interaction.png
-
-  # eFI coverage descriptive: decides whether the efi_cod numeric score
-  # is usable as a primary frailty measure or only a sensitivity.
-  efi_coverage:
-    run: r:v2 analysis/efi_coverage.R
-    needs: [generate_dataset]
-    outputs:
-      moderately_sensitive:
-        efi_cov_overall:   output/tables/efi_coverage_overall.csv
-        efi_score_dist:    output/tables/efi_score_distribution.csv
-        efi_cat_dist:      output/tables/efi_category_distribution.csv
-        efi_cov_ageband:   output/tables/efi_coverage_by_ageband.csv
-        efi_cov_year:      output/tables/efi_coverage_by_year.csv
-        efi_hist_bins:     output/tables/efi_score_hist_bins.csv
-        efi_fig_year:      output/figures/fig_efi_coverage_by_year.png
-        efi_fig_hist:      output/figures/fig_efi_score_hist.png
 
   # Deprivation-gradient mediation (sequential-adjustment difference
   # method on clogit; r:v2 has no formal mediation package). Q3 drivers.

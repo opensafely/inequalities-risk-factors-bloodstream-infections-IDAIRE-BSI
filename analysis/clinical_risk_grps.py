@@ -49,7 +49,6 @@ from analysis.codelists import (
     mildfrail_codes,
     modfrail_codes,
     sevfrail_codes,
-    efi_score_codes,
     housebound_codes,
     pad_codes,
     vte_codes,
@@ -63,7 +62,6 @@ from analysis.codelists import (
 )
 
 from ehrql import case, when
-from ehrql.tables.tpp import clinical_events
 
 
 # =====================================================================
@@ -186,45 +184,6 @@ def get_frailty(date):
         when(has_moderate).then("moderate"),
         when(has_mild).then("mild"),
         otherwise="none",
-    )
-
-def get_efi_score(date):
-    """
-    Continuous electronic Frailty Index (eFI) score (0-1) from the LAST
-    efi_cod event on/before `date`.
-
-    The efi_cod refset contains a single SNOMED concept
-    (1084961000000105, "Electronic Frailty Index score"); the GP system
-    computes the 36-deficit eFI and writes the score into the coded
-    event's numeric_value. Returns NULL if no eFI score is recorded.
-    Coverage in TPP is uncertain (eFI is typically computed only for
-    older adults and recording rose over time); efi_coverage.R reports
-    the actual coverage before this is used as a primary measure.
-    """
-    return (
-        clinical_events.where(
-            clinical_events.snomedct_code.is_in(efi_score_codes)
-        )
-        .where(clinical_events.date.is_on_or_before(date))
-        .sort_by(clinical_events.date)
-        .last_for_patient()
-        .numeric_value
-    )
-
-def get_efi_category(date):
-    """
-    eFI category from the last recorded eFI score, standard NHS / Clift
-    cutoffs: fit <=0.12, mild 0.12-0.24, moderate 0.24-0.36, severe
-    >0.36, unknown if no score recorded. Boundaries assigned to the
-    lower band (so 0.12 -> fit, 0.24 -> mild, 0.36 -> moderate).
-    """
-    score = get_efi_score(date)
-    return case(
-        when(score.is_null()).then("unknown"),
-        when(score <= 0.12).then("fit"),
-        when(score <= 0.24).then("mild"),
-        when(score <= 0.36).then("moderate"),
-        otherwise="severe",
     )
 
 def has_housebound(date):
