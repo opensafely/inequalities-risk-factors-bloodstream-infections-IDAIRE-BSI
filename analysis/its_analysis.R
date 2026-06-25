@@ -746,16 +746,32 @@ fit_subgroup_level <- function(df_level, level_name) {
   red <- pick("periodduring_covid")             # during-COVID LEVEL step
   rec <- pick("time_c:periodpost_covid")        # post-COVID SLOPE change
 
+  # P1.1 (review): per-level stability flag. A thin but non-empty real
+  # level (a small NHS region, the oldest age band) can pass the sparse-
+  # count floor yet yield a degenerate two-breakpoint + 12-month-season +
+  # AR(1) fit, giving a confident-looking but unreliable forest row. Record
+  # the residual df and the non-zero month counts in the during/post
+  # periods, and flag levels too thin for a trustworthy fit so downstream
+  # use (and the manuscript) do not read them as solid estimates.
+  resid_df    <- m$df.residual
+  n_during_nz <- sum(df_level$period == "during_covid" & df_level$numerator > 0, na.rm = TRUE)
+  n_post_nz   <- sum(df_level$period == "post_covid"   & df_level$numerator > 0, na.rm = TRUE)
+  unstable    <- (resid_df < 10) || (n_during_nz < 6) || (n_post_nz < 6)
+
   effects <- tibble(
-    level         = level_name,
-    reduction_rr  = unname(red["rr"]),
-    reduction_lci = unname(red["lo"]),
-    reduction_uci = unname(red["hi"]),
-    recovery_rr   = unname(rec["rr"]),
-    recovery_lci  = unname(rec["lo"]),
-    recovery_uci  = unname(rec["hi"]),
-    dispersion    = disp,
-    n_months      = nrow(df_level)
+    level            = level_name,
+    reduction_rr     = unname(red["rr"]),
+    reduction_lci    = unname(red["lo"]),
+    reduction_uci    = unname(red["hi"]),
+    recovery_rr      = unname(rec["rr"]),
+    recovery_lci     = unname(rec["lo"]),
+    recovery_uci     = unname(rec["hi"]),
+    dispersion       = disp,
+    n_months         = nrow(df_level),
+    resid_df         = resid_df,
+    n_during_nonzero = n_during_nz,
+    n_post_nonzero   = n_post_nz,
+    unstable         = unstable
   )
 
   list(panel = panel, effects = effects)
@@ -818,10 +834,13 @@ run_subgroup_its <- function(measure_file, group_col, factor_label,
     )
     if (is.null(res)) { skipped <- c(skipped, lv); next }
 
-    cat(sprintf("  [ok]   level '%s' — reduction RR %.3f (%.3f-%.3f), recovery RR %.3f (%.3f-%.3f)\n",
+    flag_txt <- if (isTRUE(res$effects$unstable))
+      sprintf("  [UNSTABLE: thin fit, resid df %.0f]", res$effects$resid_df) else ""
+    cat(sprintf("  [ok]   level '%s' — reduction RR %.3f (%.3f-%.3f), recovery RR %.3f (%.3f-%.3f)%s\n",
                 lv,
                 res$effects$reduction_rr, res$effects$reduction_lci, res$effects$reduction_uci,
-                res$effects$recovery_rr,  res$effects$recovery_lci,  res$effects$recovery_uci))
+                res$effects$recovery_rr,  res$effects$recovery_lci,  res$effects$recovery_uci,
+                flag_txt))
     panel_list[[lv]]  <- res$panel
     effect_list[[lv]] <- res$effects
   }
@@ -899,10 +918,10 @@ make_subgroup_forest <- function(sg) {
 
   red <- sg$effect_tab %>%
     transmute(level, panel = "Reduction (during-COVID level)",
-              rr = reduction_rr, lo = reduction_lci, hi = reduction_uci)
+              rr = reduction_rr, lo = reduction_lci, hi = reduction_uci, unstable)
   rec <- sg$effect_tab %>%
     transmute(level, panel = "Recovery (post-COVID slope)",
-              rr = recovery_rr, lo = recovery_lci, hi = recovery_uci)
+              rr = recovery_rr, lo = recovery_lci, hi = recovery_uci, unstable)
 
   forest_df <- bind_rows(red, rec) %>%
     mutate(
@@ -913,25 +932,36 @@ make_subgroup_forest <- function(sg) {
 
   ggplot(forest_df, aes(x = rr, y = level)) +
     geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
-    geom_pointrange(aes(xmin = lo, xmax = hi),
-                    colour = "#1b6ca8", linewidth = 0.7, size = 0.5) +
+    geom_pointrange(aes(xmin = lo, xmax = hi,
+                        colour = unstable, shape = unstable),
+                    linewidth = 0.7, size = 0.5) +
     geom_text(aes(label = ifelse(is.na(rr), "",
                                  sprintf("%.2f (%.2f-%.2f)", rr, lo, hi))),
               vjust = -0.9, size = 2.8, colour = "grey20") +
     facet_wrap(~ panel, scales = "free_x") +
     scale_x_log10() +
+    scale_colour_manual(values = c("FALSE" = "#1b6ca8", "TRUE" = "grey55"),
+                        labels = c("FALSE" = "adequate fit",
+                                   "TRUE"  = "thin data, interpret with caution"),
+                        name = NULL, drop = FALSE) +
+    scale_shape_manual(values = c("FALSE" = 16, "TRUE" = 21),
+                       labels = c("FALSE" = "adequate fit",
+                                  "TRUE"  = "thin data, interpret with caution"),
+                       name = NULL, drop = FALSE) +
     labs(
       title    = paste0("ITS effect sizes by ", sg$factor_label,
                         ": resistance-coded BSI rate"),
       subtitle = paste0(
         "Reduction RR = during-COVID level step (vs projected pre-COVID trend); ",
         "Recovery RR = post-COVID slope change (vs pre-COVID slope). ",
-        "Rate ratios, 95% CI; log scale; dashed line = no change (RR 1)"
+        "Rate ratios, 95% CI; log scale; dashed line = no change (RR 1). ",
+        "Hollow grey points = subgroup too thin for a reliable fit"
       ),
       x = "Rate ratio (log scale)", y = NULL
     ) +
     theme_idaire +
-    theme(strip.text = element_text(face = "bold"))
+    theme(strip.text = element_text(face = "bold"),
+          legend.position = "bottom")
 }
 
 # ---------------------------------------------------------------------
@@ -1017,7 +1047,14 @@ for (spec in SUBGROUP_SPECS) {
         reduction_uci = round(reduction_uci, 4),
         recovery_rr   = round(recovery_rr, 4),
         recovery_lci  = round(recovery_lci, 4),
-        recovery_uci  = round(recovery_uci, 4)
+        recovery_uci  = round(recovery_uci, 4),
+        # P1.1 (review): stability columns so a thin level is not read as a
+        # solid estimate. unstable = TRUE if residual df < 10 or the
+        # during/post period has < 6 non-zero months.
+        resid_df         = resid_df,
+        n_during_nonzero = n_during_nonzero,
+        n_post_nonzero   = n_post_nonzero,
+        unstable         = unstable
       )
   }
 }
