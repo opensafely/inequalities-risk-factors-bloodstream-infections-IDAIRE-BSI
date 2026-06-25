@@ -4,7 +4,6 @@ actions:
   generate_dataset:
     run: ehrql:v1 generate-dataset analysis/dataset_definition.py
          --output output/dataset.csv.gz
-         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset.csv.gz
@@ -24,7 +23,6 @@ actions:
   generate_dataset_combined:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_combined.py
          --output output/dataset_combined.csv.gz
-         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset_combined.csv.gz
@@ -90,7 +88,6 @@ actions:
   generate_measures:
     run: ehrql:v1 generate-measures analysis/measures_definition.py
          --output output/measures/:csv
-         --dummy-tables dummy_tables
     outputs:
       moderately_sensitive:
         bsi_rate: output/measures/bsi_rate.csv
@@ -108,7 +105,6 @@ actions:
   generate_controls:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_controls.py
          --output output/dataset_controls.csv.gz
-         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset_controls.csv.gz
@@ -201,7 +197,6 @@ actions:
     run: ehrql:v1 generate-dataset
          analysis/dataset_definition_controls_inherited.py
          --output output/dataset_controls_inherited.csv.gz
-         --dummy-tables dummy_tables
     needs: [match_cases_controls]
     outputs:
       highly_sensitive:
@@ -313,7 +308,6 @@ actions:
     run: ehrql:v1 generate-dataset
          analysis/dataset_definition_controls_inherited_no_pericovid.py
          --output output/dataset_controls_inherited_no_pericovid.csv.gz
-         --dummy-tables dummy_tables
     needs: [match_cases_controls_no_pericovid]
     outputs:
       highly_sensitive:
