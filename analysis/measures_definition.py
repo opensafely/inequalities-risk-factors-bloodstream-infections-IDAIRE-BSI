@@ -176,3 +176,30 @@ measures.define_measure(
     group_by={"sex": sex},
     intervals=intervals,
 )
+
+# Resistant BSI rate by region (for by-factor ITS panels)
+measures.define_measure(
+    name="resistant_bsi_rate_by_region",
+    numerator=has_resistant_bsi_in_interval,
+    denominator=denominator,
+    group_by={"region": region},
+    intervals=intervals,
+)
+
+# Resistant BSI rate by age band (for by-factor ITS panels)
+measures.define_measure(
+    name="resistant_bsi_rate_by_age",
+    numerator=has_resistant_bsi_in_interval,
+    denominator=denominator,
+    group_by={"age_band": age_band},
+    intervals=intervals,
+)
+
+# Resistant BSI rate by sex (for by-factor ITS panels)
+measures.define_measure(
+    name="resistant_bsi_rate_by_sex",
+    numerator=has_resistant_bsi_in_interval,
+    denominator=denominator,
+    group_by={"sex": sex},
+    intervals=intervals,
+)

@@ -4,6 +4,7 @@ actions:
   generate_dataset:
     run: ehrql:v1 generate-dataset analysis/dataset_definition.py
          --output output/dataset.csv.gz
+         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset.csv.gz
@@ -23,6 +24,7 @@ actions:
   generate_dataset_combined:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_combined.py
          --output output/dataset_combined.csv.gz
+         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset_combined.csv.gz
@@ -88,6 +90,7 @@ actions:
   generate_measures:
     run: ehrql:v1 generate-measures analysis/measures_definition.py
          --output output/measures/:csv
+         --dummy-tables dummy_tables
     outputs:
       moderately_sensitive:
         bsi_rate: output/measures/bsi_rate.csv
@@ -97,11 +100,15 @@ actions:
         bsi_rate_by_region: output/measures/bsi_rate_by_region.csv
         bsi_rate_by_age: output/measures/bsi_rate_by_age.csv
         bsi_rate_by_sex: output/measures/bsi_rate_by_sex.csv
+        resistant_bsi_rate_by_region: output/measures/resistant_bsi_rate_by_region.csv
+        resistant_bsi_rate_by_age: output/measures/resistant_bsi_rate_by_age.csv
+        resistant_bsi_rate_by_sex: output/measures/resistant_bsi_rate_by_sex.csv
 
   # Step 4: Control cohort (no-BSI population for matching)
   generate_controls:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_controls.py
          --output output/dataset_controls.csv.gz
+         --dummy-tables dummy_tables
     outputs:
       highly_sensitive:
         dataset: output/dataset_controls.csv.gz
@@ -194,6 +201,7 @@ actions:
     run: ehrql:v1 generate-dataset
          analysis/dataset_definition_controls_inherited.py
          --output output/dataset_controls_inherited.csv.gz
+         --dummy-tables dummy_tables
     needs: [match_cases_controls]
     outputs:
       highly_sensitive:
@@ -305,6 +313,7 @@ actions:
     run: ehrql:v1 generate-dataset
          analysis/dataset_definition_controls_inherited_no_pericovid.py
          --output output/dataset_controls_inherited_no_pericovid.csv.gz
+         --dummy-tables dummy_tables
     needs: [match_cases_controls_no_pericovid]
     outputs:
       highly_sensitive:
@@ -343,6 +352,16 @@ actions:
         table_its_imd:          output/tables_its/its_imd_interaction.csv
         fig_its_resistant:      output/figures_its/fig_its_resistant_rate.png
         fig_its_imd:            output/figures_its/fig_its_imd_interaction.png
+        # By-factor ITS (COVID-Collateral Fig 3): 3A panels + 3B/C forest
+        table_its_subgroup:     output/tables_its/its_subgroup_estimates.csv
+        fig_its_by_imd:         output/figures_its/fig_its_by_imd.png
+        fig_its_by_region:      output/figures_its/fig_its_by_region.png
+        fig_its_by_age:         output/figures_its/fig_its_by_age.png
+        fig_its_by_sex:         output/figures_its/fig_its_by_sex.png
+        fig_its_forest_imd:     output/figures_its/fig_its_forest_imd.png
+        fig_its_forest_region:  output/figures_its/fig_its_forest_region.png
+        fig_its_forest_age:     output/figures_its/fig_its_forest_age.png
+        fig_its_forest_sex:     output/figures_its/fig_its_forest_sex.png
 
   # Deprivation-gradient mediation (sequential-adjustment difference
   # method on clogit; r:v2 has no formal mediation package). Q3 drivers.

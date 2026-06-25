@@ -29,10 +29,14 @@
 # gap widened across periods (interaction terms + interaction p-value).
 #
 # OUTPUTS
-#   output/tables_its/its_estimates.csv         (level + slope changes)
-#   output/tables_its/its_imd_interaction.csv   (IMD x period terms)
+#   output/tables_its/its_estimates.csv          (level + slope changes)
+#   output/tables_its/its_imd_interaction.csv    (IMD x period terms)
+#   output/tables_its/its_subgroup_estimates.csv (per-level reduction +
+#                                                 recovery RRs, all factors)
 #   output/figures_its/fig_its_resistant_rate.png
 #   output/figures_its/fig_its_imd_interaction.png
+#   output/figures_its/fig_its_by_{imd,region,age,sex}.png      (3A panels)
+#   output/figures_its/fig_its_forest_{imd,region,age,sex}.png  (3B/3C forest)
 #
 # SDC NOTE
 #   Every input numerator / denominator is ALREADY SDC-rounded (nearest
@@ -651,6 +655,383 @@ imd_fig <- tryCatch({
 ggsave(file.path(FIG_DIR, "fig_its_imd_interaction.png"),
        imd_fig, width = 12, height = 10, dpi = 300)
 cat("Saved", file.path(FIG_DIR, "fig_its_imd_interaction.png"), "\n")
+
+
+# =====================================================================
+# 5. BY-SUBGROUP ITS  (COVID-Collateral Figure 3 style)
+# =====================================================================
+# Figure 3 of Mansfield et al. 2021 (Lancet Digital Health) reports each
+# clinical outcome with (3A) one ITS panel per subgroup level (observed
+# monthly rate + fitted model + CI ribbon + period-break lines) and a
+# pair of forest plots summarising (3B) a during-COVID "reduction" effect
+# and (3C) a post-COVID "recovery" effect, one row per level.
+#
+# We reproduce that layout for FOUR stratifiers (IMD, region, age, sex)
+# using EXACTLY the same segmented quasi-Poisson ITS machinery as the
+# overall model above (add_its_design -> fit_its_quasipoisson ->
+# tidy_rr_scaled), fitting an independent ITS per subgroup level.
+#
+# EFFECT DEFINITIONS (which model term each forest effect uses)
+#   reduction RR = exp(coef of  period == during_covid)
+#                  the during-COVID LEVEL shift relative to the projected
+#                  pre-COVID trend; RR < 1 is a step DOWN at Mar 2020.
+#                  (COVID-Collateral's "reduction" = the lockdown step.)
+#   recovery RR  = exp(coef of  time_c:period == post_covid)
+#                  the post-COVID SLOPE change (per month) relative to the
+#                  pre-COVID slope; RR > 1 is an upward / recovering trend
+#                  after Jan 2022. (COVID-Collateral's "recovery" = the
+#                  post-restriction slope.)
+# Both are overdispersion-scaled Wald estimates from tidy_rr_scaled(),
+# identical scaling to the overall ITS and the IMD interaction model.
+#
+# Robustness: any level whose numerators are essentially all zero/tiny
+# (e.g. sex == intersex, region blank, SDC-redacted cells) is SKIPPED
+# with a flag rather than erroring, mirroring the male/female-only and
+# drop-unknown conventions in measures_visualisation.R.
+
+# Minimum signal a level must carry to be fitted. A segmented model with
+# two breakpoints + seasonality needs a non-degenerate count series; if a
+# level's numerators are (almost) all zero the quasi-Poisson fit is
+# meaningless. Require a modest number of non-zero months and a positive
+# total. These thresholds only exclude SDC-hollowed levels, never a real
+# subgroup with signal.
+SUBGROUP_MIN_NONZERO_MONTHS <- 12
+SUBGROUP_MIN_TOTAL_NUMER    <- 50
+
+# Fit the two-stage ITS for one level and pull the fitted line + CI plus
+# the reduction / recovery rate ratios. Returns NULL on a degenerate fit
+# (caught by tryCatch) so the caller can flag-and-skip.
+fit_subgroup_level <- function(df_level, level_name) {
+
+  fit <- fit_its_quasipoisson(df_level)
+  m   <- fit$model
+  disp <- fit$dispersion
+
+  # --- Fitted rate + 95% CI ribbon on the per-100k scale ---
+  # predict on the link scale with SEs, scale the SE for overdispersion
+  # by sqrt(dispersion) (same factor tidy_rr_scaled uses), then convert
+  # log-rate -> rate per person -> per-100k person-years. The lagged
+  # residual is held at 0 (already set in fit$data) so this is the
+  # systematic de-autocorrelated line, matching the fitted point estimate.
+  pred_df <- fit$data
+  link <- predict(m, newdata = pred_df, type = "link", se.fit = TRUE)
+  se_scaled <- link$se.fit * sqrt(disp / summary(m)$dispersion)
+  z <- qnorm(0.975)
+  offs <- log(pred_df$denominator)
+  pred_df$fit_rate    <- exp(link$fit             - offs) * PER_100K_FACTOR
+  pred_df$fit_rate_lo <- exp(link$fit - z*se_scaled - offs) * PER_100K_FACTOR
+  pred_df$fit_rate_hi <- exp(link$fit + z*se_scaled - offs) * PER_100K_FACTOR
+
+  panel <- pred_df %>%
+    transmute(
+      level    = level_name,
+      interval_start,
+      observed = rate_per_100k_person_yr,
+      fitted   = fit_rate,
+      fit_lo   = fit_rate_lo,
+      fit_hi   = fit_rate_hi
+    )
+
+  # --- Reduction + recovery rate ratios (overdispersion-scaled Wald) ---
+  rr_tab <- tidy_rr_scaled(m, disp)
+  pick <- function(t) {
+    r <- rr_tab %>% filter(term == t)
+    if (nrow(r) == 0) return(c(rr = NA_real_, lo = NA_real_, hi = NA_real_))
+    # unname(): the rr / rr_low / rr_high columns inherit the coefficient
+    # name from tidy_rr_scaled (exp() of a named coef vector), so without
+    # unname() c(rr = r$rr) would become "rr.periodduring_covid" and the
+    # downstream red["rr"] lookup would silently return NA.
+    c(rr = unname(r$rr), lo = unname(r$rr_low), hi = unname(r$rr_high))
+  }
+  red <- pick("periodduring_covid")             # during-COVID LEVEL step
+  rec <- pick("time_c:periodpost_covid")        # post-COVID SLOPE change
+
+  effects <- tibble(
+    level         = level_name,
+    reduction_rr  = unname(red["rr"]),
+    reduction_lci = unname(red["lo"]),
+    reduction_uci = unname(red["hi"]),
+    recovery_rr   = unname(rec["rr"]),
+    recovery_lci  = unname(rec["lo"]),
+    recovery_uci  = unname(rec["hi"]),
+    dispersion    = disp,
+    n_months      = nrow(df_level)
+  )
+
+  list(panel = panel, effects = effects)
+}
+
+# Drive the per-level ITS across all levels of one stratifier.
+#   measure_file : grouped CSV name in MEASURES_DIR
+#   group_col    : the stratifier column
+#   factor_label : pretty label for titles
+#   ref_level    : optional level to order first (e.g. IMD least-deprived);
+#                  purely cosmetic ordering for the panels/forest, the per-
+#                  level fits are independent so the reference does not
+#                  change any estimate.
+# Returns list(panel_df, effect_tab, skipped) — see section header.
+run_subgroup_its <- function(measure_file, group_col, factor_label,
+                             ref_level = NULL) {
+  cat("\n--- Subgroup ITS:", factor_label, "(", group_col, ") ---\n")
+
+  raw <- read_measure_grouped(file.path(MEASURES_DIR, measure_file), group_col) %>%
+    drop_missing_levels(group_col)
+
+  levels_present <- sort(unique(raw[[group_col]]))
+  # Cosmetic ordering: ref_level first (if supplied + present), else the
+  # natural sort. For IMD we prefer the canonical most->least order.
+  if (group_col == "imd_quintile") {
+    ord <- intersect(IMD_LEVELS, levels_present)
+    if (length(ord) == length(levels_present)) levels_present <- ord
+  }
+  if (!is.null(ref_level) && ref_level %in% levels_present) {
+    levels_present <- c(ref_level, setdiff(levels_present, ref_level))
+  }
+
+  panel_list  <- list()
+  effect_list <- list()
+  skipped     <- character()
+
+  for (lv in levels_present) {
+    df_lv <- raw %>%
+      filter(.data[[group_col]] == lv) %>%
+      arrange(interval_start)
+
+    nonzero_months <- sum(df_lv$numerator > 0, na.rm = TRUE)
+    total_numer    <- sum(df_lv$numerator,     na.rm = TRUE)
+    if (nonzero_months < SUBGROUP_MIN_NONZERO_MONTHS ||
+        total_numer    < SUBGROUP_MIN_TOTAL_NUMER) {
+      cat(sprintf("  [skip] level '%s' — sparse (%d non-zero months, total numerator %g)\n",
+                  lv, nonzero_months, total_numer))
+      skipped <- c(skipped, lv)
+      next
+    }
+
+    df_lv <- add_its_design(df_lv)
+
+    res <- tryCatch(
+      fit_subgroup_level(df_lv, lv),
+      error = function(e) {
+        cat(sprintf("  [skip] level '%s' — fit failed: %s\n", lv, conditionMessage(e)))
+        NULL
+      }
+    )
+    if (is.null(res)) { skipped <- c(skipped, lv); next }
+
+    cat(sprintf("  [ok]   level '%s' — reduction RR %.3f (%.3f-%.3f), recovery RR %.3f (%.3f-%.3f)\n",
+                lv,
+                res$effects$reduction_rr, res$effects$reduction_lci, res$effects$reduction_uci,
+                res$effects$recovery_rr,  res$effects$recovery_lci,  res$effects$recovery_uci))
+    panel_list[[lv]]  <- res$panel
+    effect_list[[lv]] <- res$effects
+  }
+
+  if (length(effect_list) == 0) {
+    cat("  (no fittable levels for", factor_label, ")\n")
+    return(list(
+      factor_label = factor_label, group_col = group_col,
+      panel_df = tibble(), effect_tab = tibble(), skipped = skipped,
+      level_order = character()
+    ))
+  }
+
+  # Keep a stable level order for the panels/forest (order they were fitted).
+  level_order <- names(effect_list)
+
+  panel_df <- bind_rows(panel_list) %>%
+    mutate(level = factor(level, levels = level_order))
+  effect_tab <- bind_rows(effect_list) %>%
+    mutate(level = factor(level, levels = level_order)) %>%
+    arrange(level)
+
+  list(
+    factor_label = factor_label,
+    group_col    = group_col,
+    panel_df     = panel_df,
+    effect_tab   = effect_tab,
+    skipped      = skipped,
+    level_order  = level_order
+  )
+}
+
+# ---------------------------------------------------------------------
+# 5A. Panel figure (Fig 3A style): one ITS panel per subgroup level.
+# ---------------------------------------------------------------------
+make_subgroup_panels <- function(sg) {
+  if (nrow(sg$panel_df) == 0) return(NULL)
+
+  # Long observed (points) + fitted (line) + CI ribbon, faceted by level.
+  ggplot(sg$panel_df, aes(x = interval_start)) +
+    geom_ribbon(aes(ymin = fit_lo, ymax = fit_hi),
+                fill = "#2c7fb8", alpha = 0.20) +
+    geom_point(aes(y = observed), colour = "black", size = 0.6, alpha = 0.55) +
+    geom_line(aes(y = observed), colour = "black", linewidth = 0.30, alpha = 0.55) +
+    geom_line(aes(y = fitted),   colour = "#2c7fb8", linewidth = 0.80) +
+    geom_vline(xintercept = as.numeric(COVID_START),
+               linetype = "dashed", colour = "grey35") +
+    geom_vline(xintercept = as.numeric(POST_START),
+               linetype = "dashed", colour = "grey35") +
+    facet_wrap(~ level, scales = "free_y") +
+    scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
+    labs(
+      title    = paste0("Interrupted time-series by ", sg$factor_label,
+                        ": resistance-coded BSI rate"),
+      subtitle = paste0(
+        "Black = observed monthly rate; blue = fitted segmented quasi-Poisson ITS ",
+        "with 95% CI; dashed lines = Mar 2020 and Jan 2022 breakpoints"
+      ),
+      x = "Month", y = "Rate per 100,000 person-years"
+    ) +
+    theme_idaire +
+    theme(legend.position = "none",
+          strip.text = element_text(face = "bold"))
+}
+
+# ---------------------------------------------------------------------
+# 5B/5C. Forest figure (Fig 3B/3C style): reduction RR | recovery RR.
+# ---------------------------------------------------------------------
+make_subgroup_forest <- function(sg) {
+  if (nrow(sg$effect_tab) == 0) return(NULL)
+
+  # Reverse the level factor so the first level prints at the TOP of the
+  # forest (ggplot draws the first factor level at the bottom otherwise).
+  ord_rev <- rev(sg$level_order)
+
+  red <- sg$effect_tab %>%
+    transmute(level, panel = "Reduction (during-COVID level)",
+              rr = reduction_rr, lo = reduction_lci, hi = reduction_uci)
+  rec <- sg$effect_tab %>%
+    transmute(level, panel = "Recovery (post-COVID slope)",
+              rr = recovery_rr, lo = recovery_lci, hi = recovery_uci)
+
+  forest_df <- bind_rows(red, rec) %>%
+    mutate(
+      level = factor(level, levels = ord_rev),
+      panel = factor(panel, levels = c("Reduction (during-COVID level)",
+                                       "Recovery (post-COVID slope)"))
+    )
+
+  ggplot(forest_df, aes(x = rr, y = level)) +
+    geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+    geom_pointrange(aes(xmin = lo, xmax = hi),
+                    colour = "#1b6ca8", linewidth = 0.7, size = 0.5) +
+    geom_text(aes(label = ifelse(is.na(rr), "",
+                                 sprintf("%.2f (%.2f-%.2f)", rr, lo, hi))),
+              vjust = -0.9, size = 2.8, colour = "grey20") +
+    facet_wrap(~ panel, scales = "free_x") +
+    scale_x_log10() +
+    labs(
+      title    = paste0("ITS effect sizes by ", sg$factor_label,
+                        ": resistance-coded BSI rate"),
+      subtitle = paste0(
+        "Reduction RR = during-COVID level step (vs projected pre-COVID trend); ",
+        "Recovery RR = post-COVID slope change (vs pre-COVID slope). ",
+        "Rate ratios, 95% CI; log scale; dashed line = no change (RR 1)"
+      ),
+      x = "Rate ratio (log scale)", y = NULL
+    ) +
+    theme_idaire +
+    theme(strip.text = element_text(face = "bold"))
+}
+
+# ---------------------------------------------------------------------
+# 5D. Drive all four stratifiers, write figures + the combined table.
+# ---------------------------------------------------------------------
+SUBGROUP_SPECS <- list(
+  list(file = "resistant_bsi_rate_by_imd.csv",    col = "imd_quintile",
+       label = "IMD quintile", tag = "imd",    ref = IMD_REFERENCE),
+  list(file = "resistant_bsi_rate_by_region.csv", col = "region",
+       label = "NHS region",   tag = "region", ref = NULL),
+  list(file = "resistant_bsi_rate_by_age.csv",    col = "age_band",
+       label = "age band",     tag = "age",    ref = NULL),
+  list(file = "resistant_bsi_rate_by_sex.csv",    col = "sex",
+       label = "sex",          tag = "sex",    ref = NULL)
+)
+
+subgroup_estimates_all <- list()
+
+for (spec in SUBGROUP_SPECS) {
+  measure_path <- file.path(MEASURES_DIR, spec$file)
+  if (!file.exists(measure_path)) {
+    cat("\n--- Subgroup ITS:", spec$label,
+        "— measure file not found, skipping:", spec$file, "---\n")
+    next
+  }
+
+  sg <- run_subgroup_its(spec$file, spec$col, spec$label, ref_level = spec$ref)
+
+  # Panels (Fig 3A). ALWAYS write the declared output. If no level was
+  # fittable (e.g. a dummy run where resistant counts are too sparse once
+  # split by this stratifier, so every level is skipped), write a
+  # placeholder so the action finalises with all declared outputs; on real
+  # server data the panels render normally.
+  fp <- file.path(FIG_DIR, paste0("fig_its_by_", spec$tag, ".png"))
+  p_panels <- make_subgroup_panels(sg)
+  if (is.null(p_panels)) {
+    ggsave(fp,
+           ggplot() + theme_void() +
+             annotate("text", x = 0.5, y = 0.5, size = 4, colour = "grey30",
+                      label = paste0("Insufficient data for ITS by ", spec$label,
+                                     "\n(no subgroup level fittable; expected on a ",
+                                     "dummy run, not on real server data)")),
+           width = 9, height = 5, dpi = 150)
+    cat("Saved placeholder", fp, "\n")
+  } else {
+    n_lv <- length(sg$level_order)
+    ncol <- ifelse(n_lv <= 3, n_lv, ifelse(n_lv <= 6, 3, 4))
+    nrow_p <- ceiling(n_lv / ncol)
+    ggsave(fp, p_panels,
+           width = max(8, 3.6 * ncol),
+           height = max(4, 3.0 * nrow_p), dpi = 300, limitsize = FALSE)
+    cat("Saved", fp, "\n")
+  }
+
+  # Forest (Fig 3B/3C). Same placeholder guard.
+  ff <- file.path(FIG_DIR, paste0("fig_its_forest_", spec$tag, ".png"))
+  p_forest <- make_subgroup_forest(sg)
+  if (is.null(p_forest)) {
+    ggsave(ff,
+           ggplot() + theme_void() +
+             annotate("text", x = 0.5, y = 0.5, size = 4, colour = "grey30",
+                      label = paste0("Insufficient data for ITS effect sizes by ",
+                                     spec$label, "\n(no subgroup level fittable; ",
+                                     "expected on a dummy run)")),
+           width = 9, height = 5, dpi = 150)
+    cat("Saved placeholder", ff, "\n")
+  } else {
+    n_lv <- length(sg$level_order)
+    ggsave(ff, p_forest,
+           width = 11, height = max(3.5, 0.55 * n_lv + 2.2),
+           dpi = 300, limitsize = FALSE)
+    cat("Saved", ff, "\n")
+  }
+
+  # Collect for the combined estimates table.
+  if (nrow(sg$effect_tab) > 0) {
+    subgroup_estimates_all[[spec$tag]] <- sg$effect_tab %>%
+      transmute(
+        factor       = spec$label,
+        level        = as.character(level),
+        reduction_rr  = round(reduction_rr, 4),
+        reduction_lci = round(reduction_lci, 4),
+        reduction_uci = round(reduction_uci, 4),
+        recovery_rr   = round(recovery_rr, 4),
+        recovery_lci  = round(recovery_lci, 4),
+        recovery_uci  = round(recovery_uci, 4)
+      )
+  }
+}
+
+# --- Combined per-level reduction/recovery table across all factors ---
+if (length(subgroup_estimates_all) > 0) {
+  its_subgroup_estimates <- bind_rows(subgroup_estimates_all)
+  write_csv(its_subgroup_estimates,
+            file.path(TABLE_DIR, "its_subgroup_estimates.csv"))
+  cat("\nSaved", file.path(TABLE_DIR, "its_subgroup_estimates.csv"),
+      "(", nrow(its_subgroup_estimates), "level-rows )\n")
+} else {
+  cat("\n(no subgroup estimates produced — no fittable levels across any factor)\n")
+}
 
 
 cat("\n=== ITS analysis complete ===\n")
