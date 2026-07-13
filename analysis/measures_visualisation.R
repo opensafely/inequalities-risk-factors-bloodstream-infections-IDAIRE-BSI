@@ -132,10 +132,12 @@ cat("Reading resistant BSI rate...\n")
 m_resistant <- read_measure("output/measures/resistant_bsi_rate.csv")
 
 rate_overall <- m_overall %>%
-  transmute(interval_start, rate_per_100k_person_yr, type = "All BSI") %>%
+  transmute(interval_start, interval_end, ratio, numerator, denominator,
+            rate_per_100k_person_yr, type = "All BSI") %>%
   bind_rows(
     m_resistant %>%
-      transmute(interval_start, rate_per_100k_person_yr, type = "Resistant BSI")
+      transmute(interval_start, interval_end, ratio, numerator, denominator,
+                rate_per_100k_person_yr, type = "Resistant BSI")
   )
 
 write_csv(rate_overall, "output/tables_measures/data_rate_overall.csv")
