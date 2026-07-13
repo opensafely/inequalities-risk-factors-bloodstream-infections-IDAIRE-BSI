@@ -5,7 +5,7 @@
 # Follows the pattern from opensafely/winter_pressures_inequalities.
 ######################################################################
 
-from ehrql import case, when
+from ehrql import case, when, days
 from ehrql.tables.tpp import (
     patients,
     practice_registrations,
@@ -15,6 +15,7 @@ from ehrql.tables.tpp import (
     sgss_covid_all_tests,
     apcs,
     medications,
+    appointments,
 )
 
 
@@ -508,3 +509,53 @@ def get_abx_classes_prior_year(abx_class_codelists, index_date):
         else:
             count = count + has_cls.as_int()
     return count
+
+
+# =====================================================================
+# GENERAL-PRACTICE CONTACT FREQUENCY (additional analysis, July 2026)
+# =====================================================================
+# Count of ATTENDED general-practice appointments in a fixed window
+# before the index date, as a marker of healthcare utilisation.
+#
+# We use the `appointments` table and filter on appointment status,
+# NOT the raw consultations count. Per the OpenSAFELY schema note, a
+# consultation in SystmOne is broad (it includes events such as a
+# pathology result arriving or an administrative record update), so a
+# raw consultation count overstates patient-clinician contact. The
+# appointment status lets us restrict to appointments the patient
+# actually attended.
+#
+# "Attended" follows the OpenSAFELY docs' completed-appointment set:
+#   Arrived, In Progress, Finished, Visit, Waiting, Patient Walked Out
+# The window runs on start_date (the scheduled contact date), over the
+# `months` calendar months ending the day before index.
+
+_ATTENDED_STATUS = [
+    "Arrived", "In Progress", "Finished", "Visit", "Waiting",
+    "Patient Walked Out",
+]
+
+
+def get_attended_gp_contacts(index_date, months):
+    """Count attended GP appointments in the `months` before index_date."""
+    window_start = index_date - days(round(30.4375 * months))
+    return (
+        appointments.where(appointments.status.is_in(_ATTENDED_STATUS))
+        .where(
+            appointments.start_date.is_on_or_between(
+                window_start, index_date - days(1)
+            )
+        )
+        .count_for_patient()
+    )
+
+
+def get_gp_contact_cat(index_date, months=12):
+    """Categorised attended-contact count (0 / 1-2 / 3-5 / 6+)."""
+    n = get_attended_gp_contacts(index_date, months)
+    return case(
+        when(n == 0).then("0"),
+        when(n <= 2).then("1-2"),
+        when(n <= 5).then("3-5"),
+        otherwise="6+",
+    )
