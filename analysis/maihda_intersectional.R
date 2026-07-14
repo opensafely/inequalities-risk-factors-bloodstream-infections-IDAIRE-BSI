@@ -116,11 +116,17 @@ var1 <- as.numeric(lme4::VarCorr(m1)$stratum)
 vpc  <- var0 / (var0 + pi^2 / 3)                 # latent-variable VPC (null)
 pcv  <- (var0 - var1) / var0                     # proportional change in variance
 
-# discriminatory accuracy: AUC of the null-model predicted probabilities
+# discriminatory accuracy: AUC of the null-model predicted probabilities.
+# AUC = P(case pred > control pred) = the Mann-Whitney concordance,
+# computed from ranks in O(n log n). The previous outer(p1, p0) version
+# built a ~50k x ~300k (1.5e10-cell) matrix and ran the job out of memory
+# on the full cohort; rank() uses average ranks, giving the exact 0.5 tie
+# handling the outer() form had.
 pr   <- predict(m0, type = "response")
 auc  <- {
-  p1 <- pr[df$case == 1]; p0 <- pr[df$case == 0]
-  mean(outer(p1, p0, ">") + 0.5 * outer(p1, p0, "=="))
+  n1 <- sum(df$case == 1); n0 <- sum(df$case == 0)
+  r  <- rank(pr)
+  (sum(r[df$case == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
 }
 write_csv(tibble(
   statistic = c("between_stratum_variance_null", "between_stratum_variance_adjusted",
