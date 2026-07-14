@@ -60,16 +60,11 @@ from analysis.variable_lib import (
     get_covid_hospital_before,
     get_covid_within_6w,
     get_care_home_status,
-    get_attended_gp_contacts,
-    get_gp_contact_cat,
 )
 # SGSS COVID-19 tests require a permission claim (same as in
 # dataset_definition.py / dataset_definition_combined.py). Billy's
 # project has this permission on the real OpenSAFELY backend.
 claim_permissions("sgss_covid_all_tests")
-# appointments table (added Jul 2026 for the GP-contact variable) also
-# needs a permission claim to run, including against dummy data.
-claim_permissions("appointments")
 
 
 from analysis.clinical_risk_grps import (
@@ -256,11 +251,3 @@ dataset.covid_any_before_bsi = (
     covid_sgss_before | covid_primary_care_before | covid_hospital_before
 )
 dataset.covid_6w = get_covid_within_6w(covid_primary_care_codes, inherited_index_date)
-
-# --- General-practice contact frequency (additional analysis, Jul 2026) ---
-# Attended GP appointments before the inherited index date, mirroring the
-# case-side extraction in dataset_definition_contact_cohort.py so the
-# columns line up when joined in step1_with_contact.R.
-dataset.gp_contact_12m = get_attended_gp_contacts(inherited_index_date, 12)
-dataset.gp_contact_6m  = get_attended_gp_contacts(inherited_index_date, 6)
-dataset.gp_contact_cat = get_gp_contact_cat(inherited_index_date, 12)

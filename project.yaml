@@ -390,30 +390,6 @@ actions:
   # Both reuse the existing matched cohort; matching is NOT re-run.
   # =================================================================
 
-  # GP contact frequency (new variable), cohort side. Reads the existing
-  # BSI cohort (output/dataset.csv.gz) via table_from_file and extracts
-  # attended-appointment counts at each case index date. Does not touch
-  # generate_dataset or the matching chain, so no re-matching.
-  generate_contact_cohort:
-    run: ehrql:v1 generate-dataset
-         analysis/dataset_definition_contact_cohort.py
-         --output output/dataset_contact_cohort.csv.gz
-    needs: [generate_dataset]
-    outputs:
-      highly_sensitive:
-        dataset: output/dataset_contact_cohort.csv.gz
-
-  # Step 1 refit with the GP contact variable added to the primary
-  # matched model. Controls' contact counts come from the inherited pass
-  # (contact columns added there); cases' from generate_contact_cohort.
-  step1_with_contact:
-    run: r:v2 analysis/step1_with_contact.R
-    needs: [generate_dataset, match_cases_controls, generate_controls_inherited, generate_contact_cohort]
-    outputs:
-      moderately_sensitive:
-        contact_or:     output/tables/step1_contact_or_table.csv
-        contact_collin: output/tables/step1_contact_collinearity.csv
-
   # Intersectional MAIHDA on the existing matched frame (no new variable,
   # no re-matching). Two-level logistic with intersectional strata.
   maihda_intersectional:
