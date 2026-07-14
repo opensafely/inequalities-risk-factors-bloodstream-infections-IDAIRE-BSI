@@ -122,10 +122,15 @@ pcv  <- (var0 - var1) / var0                     # proportional change in varian
 # built a ~50k x ~300k (1.5e10-cell) matrix and ran the job out of memory
 # on the full cohort; rank() uses average ranks, giving the exact 0.5 tie
 # handling the outer() form had.
-pr   <- predict(m0, type = "response")
+pr <- predict(m0, type = "response")
+df$pr <- pr   # add as a df column so the per-stratum mean() below is grouped.
+              # Referencing the free vector `pr` inside summarise() takes the
+              # mean of the WHOLE vector for every stratum -> a flat caterpillar.
+# Cast counts to numeric: at real cohort size (n1 ~50k) the integer products
+# n1*(n1+1) and n1*n0 overflow 2^31 and return NA (the AUC = NA on the server).
 auc  <- {
-  n1 <- sum(df$case == 1); n0 <- sum(df$case == 0)
-  r  <- rank(pr)
+  n1 <- as.numeric(sum(df$case == 1)); n0 <- as.numeric(sum(df$case == 0))
+  r  <- rank(df$pr)
   (sum(r[df$case == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
 }
 write_csv(tibble(
