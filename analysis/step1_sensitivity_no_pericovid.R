@@ -17,7 +17,7 @@
 # BSI risk; subgroup excluded here to isolate non-COVID drivers.)
 #
 # All other model spec (3-tier crude / inequality_adj / fully_adj,
-# 12 prespecified predictors, UKHSA HOHA/COHA/COCA cohorts, VIF
+# 12 prespecified predictors, all/CA/HA cohorts, VIF
 # diagnostic, sparse SDC suppression) is identical to
 # step1_conditional_logistic.R — this script just swaps the inputs
 # and writes outputs to a parallel file path.
@@ -77,7 +77,7 @@ BOOL_COLS <- c(
 CHR_COLS_HARMONISE <- c(
   "abx_prior_year_cat", "frailty", "imd_quintile", "ethnicity6",
   "smoking_status", "rural_urban", "region",
-  "bsi_acquisition", "bsi_acquisition_proxy", "bsi_acquisition_basis",
+  "bsi_acquisition", "bsi_acquisition_basis",
   "multimorbidity_band"
 )
 
@@ -86,7 +86,17 @@ CHR_COLS_HARMONISE <- c(
 # LOAD MATCHED DATA
 # =====================================================================
 cat("Loading sensitivity matched pairs (no peri-COVID)...\n")
-matched <- read_csv(MATCHED_CSV, show_col_types = FALSE) %>%
+matched <- read_csv(
+  MATCHED_CSV,
+  col_select = c(patient_id, set_id, case),
+  col_types = cols(
+    patient_id = col_double(),
+    set_id = col_double(),
+    case = col_character()
+  ),
+  name_repair = "unique_quiet",
+  show_col_types = FALSE
+) %>%
   mutate(
     case = as.integer(case == 1 | case == TRUE | case == "True" | case == "1")
   ) %>%
@@ -132,9 +142,7 @@ df <- bind_rows(df_cases, df_controls) %>%
     abx_prior_year_cat   = factor(abx_prior_year_cat,
                                   levels = c("0", "1", "2-3", "4+")),
     bsi_acquisition       = factor(bsi_acquisition,
-                                   levels = c("HOHA", "COHA", "COCA")),
-    bsi_acquisition_proxy = factor(bsi_acquisition_proxy,
-                                   levels = c("community", "hospital", "unknown")),
+                                   levels = c("CA", "HA")),
     across(all_of(intersect(BOOL_COLS, names(.))),
            ~ . == "True" | . == "TRUE" | . == TRUE | . == "1")
   )
@@ -151,9 +159,19 @@ win_pre <- nrow(df)
 df <- df %>% filter(as.Date(index_date) >= STUDY_START, as.Date(index_date) <= STUDY_END)
 cat("Study-window restriction:", nrow(df), "of", win_pre, "rows kept.\n")
 
+# Remove the whole set if any member is not recorded as female or male.
+valid_sex_sets <- df %>%
+  group_by(set_id) %>%
+  summarise(
+    valid_sex = all(tolower(as.character(sex)) %in% c("female", "male")),
+    .groups = "drop"
+  ) %>%
+  filter(valid_sex) %>%
+  pull(set_id)
+df <- df %>% filter(set_id %in% valid_sex_sets)
 
 # =====================================================================
-# COHORT DEFINITIONS (UKHSA HOHA / COHA / COCA via case-side label)
+# COHORT DEFINITIONS
 # =====================================================================
 case_acq <- df %>%
   distinct(set_id, .keep_all = FALSE) %>%
@@ -166,10 +184,9 @@ case_acq <- df %>%
 df <- df %>% left_join(case_acq, by = "set_id")
 
 cohorts <- list(
-  all  = df,
-  HOHA = df %>% filter(case_acquisition == "HOHA"),
-  COHA = df %>% filter(case_acquisition == "COHA"),
-  COCA = df %>% filter(case_acquisition == "COCA")
+  all = df,
+  CA = df %>% filter(case_acquisition == "CA"),
+  HA = df %>% filter(case_acquisition == "HA")
 )
 
 
@@ -444,7 +461,7 @@ if (nrow(forest_df) == 0) {
                      unname(TERM_LABELS[term]),
                      term),
       label  = factor(label, levels = unique(label)),
-      cohort = factor(cohort, levels = c("all", "HOHA", "COHA", "COCA"))
+      cohort = factor(cohort, levels = c("all", "CA", "HA"))
     )
 
   p_forest <- ggplot(forest_df,
@@ -454,10 +471,11 @@ if (nrow(forest_df) == 0) {
                    height = 0.2, position = position_dodge(width = 0.5)) +
     geom_point(size = 2.5, position = position_dodge(width = 0.5)) +
     scale_x_log10() +
-    scale_colour_manual(values = c("all"  = "#08306b",
-                                   "HOHA" = "#d95f02",
-                                   "COHA" = "#fdae6b",
-                                   "COCA" = "#2c7fb8")) +
+    scale_colour_manual(values = c(
+      "all" = "#2f4858",
+      "CA" = "#33658a",
+      "HA" = "#f26419"
+    )) +
     labs(
       title    = "Step 1 SENSITIVITY: Risk Factors for Resistant BSI (peri-COVID excluded)",
       subtitle = "Fully adjusted; cases AND controls with no SGSS/GP COVID +/-6w of (inherited) index",

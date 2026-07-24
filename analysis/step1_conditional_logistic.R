@@ -11,17 +11,10 @@
 #   output/dataset.csv.gz                         — case covariates @ index
 #   output/dataset_controls_inherited.csv.gz      — control covariates @ inherited index
 #
-# Four cohorts, aligned with UKHSA / ESPAUR mandatory bacteraemia
-# surveillance (HOHA / COHA / COCA) under TPP-APCS spell-level proxies:
-#   1. all   — every matched set
-#   2. HOHA  — BSI ICD-10 NOT in primary_diagnosis (proxy for "specimen
-#              day 3+ of admission"; spell-level data do not expose
-#              true day-of-onset)
-#   3. COHA  — BSI in primary_diagnosis AND another APCS spell discharged
-#              in the 28 days before index admission (TPP cannot enforce
-#              same-trust; any prior TPP spell counts as a proxy)
-#   4. COCA  — BSI in primary_diagnosis AND no APCS spell discharged
-#              in the prior 28 days
+# Three cohorts:
+#   1. all: every matched set
+#   2. CA: community-acquired BSI case sets
+#   3. HA: hospital-acquired BSI case sets
 #
 # Three model tiers per cohort × predictor (post-Codex review):
 #   M0 — crude       : case ~ predictor + strata(set_id)
@@ -31,7 +24,7 @@
 #                      (one fit per cohort, OR for every term)
 #
 # Per-cohort fits = 12 crude + 12 inequality-adjusted + 1 fully adjusted = 25.
-# Across 4 cohorts = 100 fits total.
+# Across 3 cohorts = 75 fits total.
 #
 # COVID predictor: peri-index ±6w (`covid_6w`, SGSS + GP only). NOT
 # `covid_any_before_bsi` (lifetime, period-dependent). Codex flagged
@@ -49,8 +42,6 @@
 # suppression follows OpenSAFELY guidance on secondary disclosure
 # (https://docs.opensafely.org/outputs/sdc/).
 #
-# UKHSA QMI definitions: https://www.gov.uk/government/statistics/hcai-qmi-report/
-# ESPAUR FY 2024-25 E. coli benchmark: 66.3% COCA / 14.4% COHA / 19.2% HOHA.
 ######################################################################
 
 library(survival)
@@ -99,7 +90,7 @@ BOOL_COLS <- c(
 CHR_COLS_HARMONISE <- c(
   "abx_prior_year_cat", "frailty", "imd_quintile", "ethnicity6",
   "smoking_status", "rural_urban", "region",
-  "bsi_acquisition", "bsi_acquisition_proxy", "bsi_acquisition_basis",
+  "bsi_acquisition", "bsi_acquisition_basis",
   "multimorbidity_band"
 )
 
@@ -108,13 +99,34 @@ CHR_COLS_HARMONISE <- c(
 # LOAD MATCHED DATA
 # =====================================================================
 cat("Loading matched pairs...\n")
-matched <- read_csv(MATCHED_CSV, show_col_types = FALSE) %>%
+matched <- read_csv(
+  MATCHED_CSV,
+  col_select = c(patient_id, set_id, case),
+  col_types = cols(
+    patient_id = col_double(),
+    set_id = col_double(),
+    case = col_character()
+  ),
+  name_repair = "unique_quiet",
+  show_col_types = FALSE
+) %>%
   mutate(
     case = as.integer(case == 1 | case == TRUE | case == "True" | case == "1")
   ) %>%
   select(patient_id, set_id, case)
 
-cases    <- read_csv(CASES_CSV,    show_col_types = FALSE)
+cases <- read_csv(
+  CASES_CSV,
+  col_types = cols(
+    date_of_death = col_date(),
+    ons_date_of_death = col_date(),
+    death_date = col_date(),
+    first_covid_sgss_date = col_date(),
+    first_covid_primary_care_date = col_date(),
+    first_covid_hospital_date = col_date()
+  ),
+  show_col_types = FALSE
+)
 controls <- read_csv(CONTROLS_CSV, show_col_types = FALSE)
 
 df_cases    <- matched %>% filter(case == 1) %>%
@@ -157,9 +169,7 @@ df <- bind_rows(df_cases, df_controls) %>%
     abx_prior_year_cat   = factor(abx_prior_year_cat,
                                   levels = c("0", "1", "2-3", "4+")),
     bsi_acquisition       = factor(bsi_acquisition,
-                                   levels = c("HOHA", "COHA", "COCA")),
-    bsi_acquisition_proxy = factor(bsi_acquisition_proxy,
-                                   levels = c("community", "hospital", "unknown")),
+                                   levels = c("CA", "HA")),
     across(all_of(intersect(BOOL_COLS, names(.))),
            ~ . == "True" | . == "TRUE" | . == TRUE | . == "1")
   )
@@ -188,9 +198,19 @@ df <- df %>% filter(as.Date(index_date) >= STUDY_START,
 cat("Study-window restriction (", format(STUDY_START), "to",
     format(STUDY_END), "): kept", nrow(df), "of", win_pre, "rows.\n")
 
+# Remove the whole set if any member is not recorded as female or male.
+valid_sex_sets <- df %>%
+  group_by(set_id) %>%
+  summarise(
+    valid_sex = all(tolower(as.character(sex)) %in% c("female", "male")),
+    .groups = "drop"
+  ) %>%
+  filter(valid_sex) %>%
+  pull(set_id)
+df <- df %>% filter(set_id %in% valid_sex_sets)
 
 # =====================================================================
-# COHORT DEFINITIONS (UKHSA HOHA / COHA / COCA via case-side label)
+# COHORT DEFINITIONS
 # =====================================================================
 case_acq <- df %>%
   distinct(set_id, .keep_all = FALSE) %>%
@@ -203,10 +223,9 @@ case_acq <- df %>%
 df <- df %>% left_join(case_acq, by = "set_id")
 
 cohorts <- list(
-  all  = df,
-  HOHA = df %>% filter(case_acquisition == "HOHA"),
-  COHA = df %>% filter(case_acquisition == "COHA"),
-  COCA = df %>% filter(case_acquisition == "COCA")
+  all = df,
+  CA = df %>% filter(case_acquisition == "CA"),
+  HA = df %>% filter(case_acquisition == "HA")
 )
 
 
@@ -511,7 +530,7 @@ if (nrow(forest_df) == 0) {
                      term),
       label  = factor(label, levels = unique(label)),
       cohort = factor(cohort,
-                      levels = c("all", "HOHA", "COHA", "COCA"))
+                      levels = c("all", "CA", "HA"))
     )
 
   p_forest <- ggplot(forest_df,
@@ -522,13 +541,14 @@ if (nrow(forest_df) == 0) {
                    position = position_dodge(width = 0.5)) +
     geom_point(size = 2.5, position = position_dodge(width = 0.5)) +
     scale_x_log10() +
-    scale_colour_manual(values = c("all"  = "#08306b",
-                                   "HOHA" = "#d95f02",
-                                   "COHA" = "#fdae6b",
-                                   "COCA" = "#2c7fb8")) +
+    scale_colour_manual(values = c(
+      "all" = "#2f4858",
+      "CA" = "#33658a",
+      "HA" = "#f26419"
+    )) +
     labs(
       title    = "Step 1: Risk Factors for Resistant BSI (fully adjusted)",
-      subtitle = "1:6 matched on sex + birth_year ±5y; UKHSA HOHA / COHA / COCA proxies; COVID = peri-index ±6w",
+      subtitle = "1:6 matched on sex and birth year; COVID-19 measured within 6 weeks of index",
       x        = "Adjusted odds ratio (log scale)",
       y        = NULL,
       colour   = "Cohort"

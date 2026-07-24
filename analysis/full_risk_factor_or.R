@@ -81,14 +81,35 @@ safe_tidy_clogit <- function(formula, data) {
 # =====================================================================
 # LOAD THE ESTABLISHED MATCHED COHORT
 # =====================================================================
-matched <- read_csv(MATCHED_CSV, show_col_types = FALSE) |>
+matched <- read_csv(
+  MATCHED_CSV,
+  col_select = c(patient_id, set_id, case),
+  col_types = cols(
+    patient_id = col_double(),
+    set_id = col_double(),
+    case = col_character()
+  ),
+  name_repair = "unique_quiet",
+  show_col_types = FALSE
+) |>
   transmute(
     patient_id,
     set_id,
     case = as.integer(as_case(case))
   )
 
-cases <- read_csv(CASES_CSV, show_col_types = FALSE)
+cases <- read_csv(
+  CASES_CSV,
+  col_types = cols(
+    date_of_death = col_date(),
+    ons_date_of_death = col_date(),
+    death_date = col_date(),
+    first_covid_sgss_date = col_date(),
+    first_covid_primary_care_date = col_date(),
+    first_covid_hospital_date = col_date()
+  ),
+  show_col_types = FALSE
+)
 controls <- read_csv(CONTROLS_CSV, show_col_types = FALSE)
 case_extra <- read_csv(CASE_EXTRA_CSV, show_col_types = FALSE) |>
   select(-any_of("index_date"))
@@ -115,6 +136,27 @@ df <- bind_rows(df_cases, df_controls) |>
     index_date >= as.Date("2017-06-01"),
     index_date <= as.Date("2025-06-30")
   )
+
+# Remove an entire matched set if any member is not recorded as female or
+# male. Matching is not repeated.
+valid_sex_sets <- df |>
+  group_by(set_id) |>
+  summarise(
+    valid_sex = all(tolower(as.character(sex)) %in% c("female", "male")),
+    .groups = "drop"
+  ) |>
+  filter(valid_sex) |>
+  pull(set_id)
+df <- df |> filter(set_id %in% valid_sex_sets)
+
+# The case-side CA/HA label is the cohort label for the whole matched set.
+case_acquisition <- df |>
+  filter(case == 1) |>
+  select(set_id, case_acquisition = bsi_acquisition) |>
+  distinct()
+df <- df |>
+  select(-any_of("case_acquisition")) |>
+  left_join(case_acquisition, by = "set_id")
 
 
 # =====================================================================
@@ -280,10 +322,10 @@ binary_spec <- tribble(
 # =====================================================================
 # FIT CATEGORICAL CHARACTERISTICS
 # =====================================================================
-fit_factor <- function(variable_spec) {
+fit_factor <- function(variable_spec, data_frame) {
   variable <- variable_spec$variable[[1]]
   requested_levels <- variable_spec$level
-  data <- df |>
+  data <- data_frame |>
     filter(!is.na(case), !is.na(set_id), !is.na(.data[[variable]])) |>
     mutate(risk = factor(as.character(.data[[variable]]), levels = requested_levels))
 
@@ -343,21 +385,19 @@ fit_factor <- function(variable_spec) {
     ) |>
     ungroup() |>
     select(
-      section, display_order, variable, label, level = level_label,
+      section, display_order, variable, label, raw_level = level,
+      level = level_label,
       comparison, reference, or, ci_low, ci_high, p_value, status
     )
 }
 
-factor_results <- factor_spec |>
-  group_split(variable) |>
-  map_dfr(fit_factor)
-
-
 # =====================================================================
 # FIT BINARY CHARACTERISTICS
 # =====================================================================
-fit_binary <- function(section, display_order, variable, label, comparison) {
-  data <- df |>
+fit_binary <- function(
+  section, display_order, variable, label, comparison, data_frame
+) {
+  data <- data_frame |>
     filter(!is.na(case), !is.na(set_id), !is.na(.data[[variable]])) |>
     transmute(case, set_id, risk = as_history_flag(.data[[variable]]))
 
@@ -396,6 +436,7 @@ fit_binary <- function(section, display_order, variable, label, comparison) {
     display_order = display_order,
     variable = variable,
     label = label,
+    raw_level = "TRUE",
     level = "Present",
     comparison = comparison,
     reference = FALSE,
@@ -411,25 +452,42 @@ fit_binary <- function(section, display_order, variable, label, comparison) {
   )
 }
 
-binary_results <- pmap_dfr(binary_spec, fit_binary)
-
-
 # =====================================================================
 # RELEASE TABLE
 # =====================================================================
-results <- bind_rows(factor_results, binary_results) |>
-  arrange(display_order) |>
-  mutate(
-    cohort = "all",
-    model = "crude_matched",
-    outcome = "resistance-coded BSI versus no recorded BSI",
-    across(c(or, ci_low, ci_high), ~ round(.x, 3)),
-    p_value = signif(p_value, 3)
-  ) |>
-  select(
-    cohort, model, outcome, section, display_order, variable, label,
-    level, comparison, reference, or, ci_low, ci_high, p_value, status
+cohorts <- list(
+  all = df,
+  CA = df |> filter(case_acquisition == "CA"),
+  HA = df |> filter(case_acquisition == "HA")
+)
+
+fit_cohort <- function(data_frame, cohort_name) {
+  factor_results <- factor_spec |>
+    group_split(variable) |>
+    map_dfr(~ fit_factor(.x, data_frame))
+
+  binary_results <- pmap_dfr(
+    binary_spec,
+    ~ fit_binary(..1, ..2, ..3, ..4, ..5, data_frame)
   )
+
+  bind_rows(factor_results, binary_results) |>
+    arrange(display_order) |>
+    mutate(
+      cohort = cohort_name,
+      model = "crude_matched",
+      outcome = "resistance-coded BSI versus no recorded BSI",
+      across(c(or, ci_low, ci_high), ~ round(.x, 3)),
+      p_value = signif(p_value, 3)
+    ) |>
+    select(
+      cohort, model, outcome, section, display_order, variable, label,
+      raw_level, level, comparison, reference, or, ci_low, ci_high,
+      p_value, status
+    )
+}
+
+results <- imap_dfr(cohorts, fit_cohort)
 
 write_csv(results, OUTPUT_CSV, na = "")
 message(

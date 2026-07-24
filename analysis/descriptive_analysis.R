@@ -202,13 +202,9 @@ frailty_tbl <- summarise_categorical(df, "frailty", "Frailty")
 rural_urban_tbl <- summarise_categorical(df, "rural_urban", "Rural/urban")
 period_tbl <- summarise_categorical(df, "period", "COVID period")
 acquisition_tbl <- summarise_categorical(df, "bsi_acquisition",
-                                         "BSI acquisition (UKHSA: HOHA/COHA/COCA)")
+                                         "BSI acquisition (CA/HA)")
 acquisition_basis_tbl <- summarise_categorical(df, "bsi_acquisition_basis",
                                                "BSI acquisition basis (audit)")
-acquisition_proxy_tbl <- summarise_categorical(
-  df, "bsi_acquisition_proxy",
-  "BSI acquisition (sensitivity, admission_method-based)"
-)
 
 # --- Binary variables ---
 binary_vars <- tribble(
@@ -300,7 +296,6 @@ table1 <- bind_rows(
   period_tbl,
   acquisition_tbl,
   acquisition_basis_tbl,
-  acquisition_proxy_tbl,
   mm_summary,
   mm_band_tbl,
   binary_tbl,
@@ -338,9 +333,7 @@ table1_by_period <- df %>%
       summarise_categorical(d, "frailty", "Frailty"),
       summarise_categorical(d, "abx_prior_year_cat", "Antibiotics in prior year"),
       summarise_categorical(d, "bsi_acquisition",
-                            "BSI acquisition (UKHSA: HOHA/COHA/COCA)"),
-      summarise_categorical(d, "bsi_acquisition_proxy",
-                            "BSI acquisition (sensitivity)"),
+                            "BSI acquisition (CA/HA)")
     )
 
     # Key binary outcomes (extended for Round 3)

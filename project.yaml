@@ -116,6 +116,39 @@ actions:
         first_bsi_imd: output/measures_first_recorded/first_recorded_bsi_rate_by_imd.csv
         first_resistant_bsi_imd: output/measures_first_recorded/first_recorded_resistant_bsi_rate_by_imd.csv
 
+  # Age and IMD-specific inputs for directly standardised first-recorded
+  # and monthly unique-patient rates. The raw measure files stay inside
+  # the SDE. Only the consolidated R output is requested for release.
+  generate_measures_extended:
+    run: ehrql:v1 generate-measures
+         analysis/measures_definition_extended.py
+         --output output/measures_extended/:csv
+    outputs:
+      highly_sensitive:
+        monthly_bsi_all: output/measures_extended/monthly_unique_bsi_all.csv
+        monthly_bsi_all_imd: output/measures_extended/monthly_unique_bsi_all_imd.csv
+        monthly_bsi_ca: output/measures_extended/monthly_unique_bsi_ca.csv
+        monthly_bsi_ha: output/measures_extended/monthly_unique_bsi_ha.csv
+        monthly_resistant_all: output/measures_extended/monthly_unique_resistant_bsi_all.csv
+        monthly_resistant_all_imd: output/measures_extended/monthly_unique_resistant_bsi_all_imd.csv
+        monthly_resistant_ca: output/measures_extended/monthly_unique_resistant_bsi_ca.csv
+        monthly_resistant_ha: output/measures_extended/monthly_unique_resistant_bsi_ha.csv
+        first_bsi_all: output/measures_extended/first_recorded_bsi_all.csv
+        first_bsi_all_imd: output/measures_extended/first_recorded_bsi_all_imd.csv
+        first_bsi_ca: output/measures_extended/first_recorded_bsi_ca.csv
+        first_bsi_ha: output/measures_extended/first_recorded_bsi_ha.csv
+        first_resistant_all: output/measures_extended/first_recorded_resistant_bsi_all.csv
+        first_resistant_all_imd: output/measures_extended/first_recorded_resistant_bsi_all_imd.csv
+        first_resistant_ca: output/measures_extended/first_recorded_resistant_bsi_ca.csv
+        first_resistant_ha: output/measures_extended/first_recorded_resistant_bsi_ha.csv
+
+  rate_its_extended:
+    run: r:v2 analysis/rate_its_extended.R
+    needs: [generate_measures_extended]
+    outputs:
+      moderately_sensitive:
+        rates_its: output/release/rates_its.csv
+
   # Segmented quasi-Poisson models for the first-recorded sensitivity
   # analysis. Only aggregate tables are emitted; figures are drawn
   # locally after release.
@@ -265,7 +298,55 @@ actions:
       moderately_sensitive:
         full_or: output/tables/full_risk_factor_or_table.csv
 
-  # Step 7: Step 1 conditional logistic regression (4 cohorts × 3 tier).
+  # Single release table for the established fully adjusted forest and
+  # the full crude matched forest, each for all, CA, and HA BSI.
+  combine_risk_factor_results:
+    run: r:v2 analysis/combine_risk_factor_results.R
+    needs: [step1_conditional_logistic, full_risk_factor_or]
+    outputs:
+      moderately_sensitive:
+        risk_factor_or: output/release/risk_factor_or.csv
+
+  # Complete matched baseline table aligned to the full forest layout.
+  baseline_full:
+    run: r:v2 analysis/baseline_full.R
+    needs:
+      - generate_dataset
+      - match_cases_controls
+      - generate_controls_inherited
+      - generate_full_factors_cases
+      - generate_full_factors_controls
+      - full_risk_factor_or
+    outputs:
+      moderately_sensitive:
+        baseline: output/release/baseline_full.csv
+
+  # Thirty-day mortality summary, resistant versus non-resistant
+  # comparison, full risk-factor table, monthly trends, and IMD model.
+  mortality_analysis:
+    run: r:v2 analysis/mortality_analysis.R
+    needs: [generate_dataset, generate_full_factors_cases, full_risk_factor_or]
+    outputs:
+      moderately_sensitive:
+        mortality: output/release/mortality.csv
+
+  # Descriptive analysis of attenuation in the IMD Q1 versus Q5 odds
+  # ratio, including nested models, factor scans, and domain Shapley
+  # allocation across prespecified factor domains.
+  imd_gap_attenuation:
+    run: r:v2 analysis/imd_gap_attenuation.R
+    needs:
+      - generate_dataset
+      - match_cases_controls
+      - generate_controls_inherited
+      - generate_full_factors_cases
+      - generate_full_factors_controls
+      - full_risk_factor_or
+    outputs:
+      moderately_sensitive:
+        imd_gap: output/release/imd_gap_attenuation.csv
+
+  # Step 7: Step 1 conditional logistic regression (3 cohorts x 3 tiers).
   step1_conditional_logistic:
     run: r:v2 analysis/step1_conditional_logistic.R
     needs: [generate_dataset, match_cases_controls, generate_controls_inherited]
@@ -287,7 +368,7 @@ actions:
   # in the model (no 1:6 matching, so they cannot be matched out as in
   # step1_conditional_logistic). Complements step 7 by answering the
   # within-BSI clinical question: given a BSI patient, what predicts
-  # resistance? Same 4-cohort split (all / HOHA / COHA / COCA) and
+  # resistance? Same 3-cohort split (all / CA / HA) and
   # same 3 model tiers (age_sex_adj / inequality_adj / fully_adj).
   step1b_within_bsi:
     run: r:v2 analysis/step1b_within_bsi.R
@@ -393,7 +474,7 @@ actions:
         step1_sens_term_counts:  output/tables/step1_sens_term_level_counts.csv
 
   # =====================================================================
-  # ROUND 4 ADDITIONS: ITS, mediation, univariate OR table
+  # ROUND 4 LEGACY OUTPUTS: ITS and univariate OR table
   # All restrict to the 2017-06 to 2025-06 analytic window at the R layer.
   # =====================================================================
 
@@ -420,22 +501,6 @@ actions:
         fig_its_forest_age:     output/figures_its/fig_its_forest_age.png
         fig_its_forest_sex:     output/figures_its/fig_its_forest_sex.png
 
-  # Deprivation-gradient mediation (sequential-adjustment difference
-  # method on clogit; r:v2 has no formal mediation package). Q3 drivers.
-  mediation_analysis:
-    run: r:v2 analysis/mediation_analysis.R
-    needs:
-      - generate_dataset
-      - prepare_resistant_cases
-      - match_cases_controls
-      - generate_controls_inherited
-    outputs:
-      moderately_sensitive:
-        med_sequential:    output/tables/mediation_sequential.csv
-        med_block_share:   output/tables/mediation_block_share.csv
-        med_n:             output/tables/mediation_n.csv
-        med_fig_waterfall: output/figures/fig_mediation_waterfall.png
-
   # Univariate (crude) OR table over ~58 patient characteristics, matched
   # cohort (Matt Inada-Kim's Sepsis & HI layout). Crude estimand only.
   step1_univariate_or:
@@ -448,18 +513,3 @@ actions:
       highly_sensitive:
         # SDC-rounded per-level case/control counts behind each OR row.
         univ_term_counts: output/tables/step1_univariate_term_counts.csv
-  # =================================================================
-  # ADDITIONAL ANALYSES (agreed July 2026 team meeting)
-  # Both reuse the existing matched cohort; matching is NOT re-run.
-  # =================================================================
-
-  # Intersectional MAIHDA on the existing matched frame (no new variable,
-  # no re-matching). Two-level logistic with intersectional strata.
-  maihda_intersectional:
-    run: r:v2 analysis/maihda_intersectional.R
-    needs: [generate_dataset, match_cases_controls, generate_controls_inherited]
-    outputs:
-      moderately_sensitive:
-        maihda_var:     output/tables/maihda_variance.csv
-        maihda_strata:  output/tables/maihda_strata.csv
-        maihda_fig:     output/figures/fig_maihda_caterpillar.png

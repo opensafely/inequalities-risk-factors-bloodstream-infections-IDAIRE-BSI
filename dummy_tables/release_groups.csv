@@ -1,89 +1,51 @@
-IDAIRE-BSI Round 4 release — file groups for Airlock. Five groups; for each, paste the CONTEXT block into the group's context field and the CONTROLS block into the group's controls field. Study-wide background that applies to every group: IDAIRE-BSI (Identifying and Addressing Inequalities and Risk Factors for Resistant Bloodstream Infections in England), a national OpenSAFELY-TPP case-control and cohort study of antibiotic-resistance-coded bloodstream infection (BSI); data source OpenSAFELY-TPP (linked primary care, APCS, ONS deaths, SGSS COVID tests). Round 4 supersedes Round 3 and restricts all analyses to an index/event window of 1 June 2017 to 30 June 2025 (the 2017 first-half is OpenSAFELY/TPP onboarding ramp-up and the 2025 second-half is HES-APC submission lag, both artefacts), so cohort Ns, ORs and rates differ from Round 3 by design. The electronic Frailty Index was trialled but had only 2.1% coverage in TPP and was dropped; frailty uses the QOF frailty severity refset. No patient-level files or matching reports are released.
-
+IDAIRE-BSI expanded analysis release request, 24 July 2026.
 
 ================================================================
-GROUP 1 — DESCRIPTIVE CHARACTERISTICS (43 files)
+SINGLE RELEASE GROUP, FIVE AGGREGATE CSV FILES
 ================================================================
+
 FILES:
-output/tables/table1_overall.csv, table1_by_period.csv, table_mortality.csv, table_sepsis_primary_dx.csv, table_amr_subcodes.csv, table_covid_status.csv, data_cases_by_year_month.csv, data_age_distribution.csv, data_ethnicity_distribution.csv, data_region_distribution.csv, data_comorbidity_prevalence.csv, data_imd_distribution.csv
-output/figures/fig_cases_by_year.png, fig_cases_by_year_month.png, fig_age_distribution.png, fig_comorbidity_prevalence.png, fig_region_distribution.png, fig_ethnicity_distribution.png, fig_imd_distribution.png, fig_mortality_by_period.png
-output/tables_combined/table1_overall.csv, table1_by_period.csv, table_mortality.csv, table_sepsis_primary_dx.csv, table_covid_status.csv, table_bsi_source.csv, table_amr_source.csv, data_age_distribution.csv, data_ethnicity_distribution.csv, data_region_distribution.csv, data_cases_by_year.csv, data_cases_by_year_month.csv, data_comorbidity_prevalence.csv, data_imd_distribution.csv
-output/figures_combined/fig_cases_by_year.png, fig_cases_by_year_month.png, fig_age_distribution.png, fig_comorbidity_prevalence.png, fig_region_distribution.png, fig_ethnicity_distribution.png, fig_imd_distribution.png, fig_mortality_by_period.png, fig_cases_by_source.png
+output/release/baseline_full.csv
+output/release/risk_factor_or.csv
+output/release/rates_its.csv
+output/release/mortality.csv
+output/release/imd_gap_attenuation.csv
 
 CONTEXT:
-Baseline characteristics (Table 1) and supporting figures for two cohorts: the hospital-only ICD-10 BSI cohort (output/tables and output/figures) and a combined hospital + SNOMED-primary-care BSI cohort (output/tables_combined and output/figures_combined). Each cohort is restricted to a first BSI admission with index date between 1 June 2017 and 30 June 2025, registered at a TPP practice for at least one year before index, alive at study start under the merged GP/ONS death rule, aged 0-110. Underlying sample size: the rounded N for the whole cohort and every subgroup is in table1_overall.csv (and the combined equivalent); period-stratified Ns are in table1_by_period.csv. table1_overall.csv describes age (median, IQR and bands), sex, ethnicity (6- and 16-group), IMD quintile, region, smoking, frailty, rural/urban, care home, 39 comorbidities, four antibiotic-exposure variables, multimorbidity count, migration and English-proficiency markers, 30/90/365-day mortality, the UKHSA HOHA/COHA/COCA distribution with audit basis, and an admission-method proxy; the combined table adds four rows for BSI source, index source, AMR source within 14 days, and has_amr_same_event. Each figure has a dedicated underlying CSV (the data_*.csv files). table_bsi_source.csv gives counts and AMR rate by source category, and table_amr_source.csv is an index-source by AMR-source cross-tabulation. No regression outputs are in this group.
+These five aggregate files support the revised IDAIRE-BSI manuscript and
+supplement. baseline_full.csv contains the complete matched case and control
+baseline layout for all resistance-coded BSI, community-acquired BSI, and
+hospital-acquired BSI. risk_factor_or.csv combines the prespecified fully
+adjusted matched models and the expanded crude matched risk-factor models for
+the same three cohorts. rates_its.csv contains directly age-standardised
+monthly rates and segmented time-series estimates for first recorded BSI in
+available hospital data and monthly unique-patient BSI, for all BSI and
+resistance-coded BSI, overall and by acquisition; IMD-specific estimates are
+included for the combined-acquisition analyses. mortality.csv contains
+30-day all-cause mortality summaries, resistance-coded versus
+non-resistance-coded comparisons, age-sex adjusted risk-factor associations,
+monthly mortality trends, and IMD-period interaction estimates.
+imd_gap_attenuation.csv contains nested model estimates, marginal and unique
+factor attenuation estimates, and exact domain-level Shapley allocation for
+the most-deprived versus least-deprived matched odds ratio.
 
 CONTROLS:
-OpenSAFELY SDC (https://docs.opensafely.org/outputs/sdc/): counts rounded to the nearest 5; cells with a pre-rounded value of 1 to 7 redacted (NA); true zeros preserved; percentages computed from rounded counts only and suppressed if numerator or denominator is redacted; totals computed by summing rounded values; continuous variables (age, multimorbidity count) reported as median, IQR and bands only, with no extreme values; figures plotted only from the released rounded CSVs, with redacted strata excluded rather than shown as zero. Secondary disclosure: period-stratified rows are constructed independently after rounding, so subtracting pre/during/post from overall does not recover an exact cell; table_bsi_source.csv releases the source-category counts directly so reviewers need not subtract hospital-only from combined; each figure CSV and its Table 1 row block are produced from the same rounded counts and are not independent rounders.
+All files are aggregate outputs produced inside the OpenSAFELY secure
+environment. Counts are rounded to the nearest five. Cells based on
+pre-rounded counts from one to seven are suppressed, and percentages are
+calculated only from disclosure-controlled counts. Risk-factor estimates are
+suppressed when the relevant case or comparator cell is from one to seven.
+The age-specific ehrQL measure files, patient-level cohort extracts, matching
+outputs, model diagnostics, and term-level count files remain in the secure
+environment and are not requested for release. Each requested file contains
+fewer than 5000 rows in the validated dummy run.
 
-
-================================================================
-GROUP 2 — INCIDENCE RATES AND TRENDS (30 files)
-================================================================
-FILES:
-output/tables/table_sepsis_monthly.csv, table_sepsis_annual.csv
-output/figures/fig_sepsis_monthly_trend.png, fig_sepsis_annual_trend.png
-output/measures/bsi_rate.csv, resistant_bsi_rate.csv, bsi_rate_by_imd.csv, resistant_bsi_rate_by_imd.csv, bsi_rate_by_region.csv, bsi_rate_by_age.csv, bsi_rate_by_sex.csv, resistant_bsi_rate_by_region.csv, resistant_bsi_rate_by_age.csv, resistant_bsi_rate_by_sex.csv
-output/figures_measures/fig_denominator_trend.png, fig_rate_overall.png, fig_bsi_rate_by_imd.png, fig_resistant_rate_by_imd.png, fig_bsi_rate_by_region.png, fig_bsi_rate_by_age.png, fig_bsi_rate_by_sex.png, fig_rate_by_period.png
-output/tables_measures/data_denominator_trend.csv, data_rate_overall.csv, data_bsi_rate_by_imd.csv, data_resistant_bsi_rate_by_imd.csv, data_bsi_rate_by_region.csv, data_bsi_rate_by_age.csv, data_bsi_rate_by_sex.csv, data_rate_by_period.csv
-
-CONTEXT:
-Monthly and annual BSI incidence and resistance, and per-100,000-person-year rates by subgroup. table_sepsis_monthly.csv and table_sepsis_annual.csv give BSI total, resistant, non-resistant and percent resistant by month and year. The measures CSVs give the monthly BSI rate per registered eligible person (registered at least one year at each interval start, alive, aged 0-110); each row carries interval_start, interval_end, ratio, numerator, denominator and any group column. Overall and by-IMD resistant rates are released, and the resistant-by-region, resistant-by-age and resistant-by-sex measures are new in Round 4 (they feed the by-subgroup interrupted time-series in Group 4). The measures pipeline emits 108 monthly intervals for reproducibility, but only months from June 2017 to June 2025 are interpretable as complete-coverage; trend plots truncate to that window. Underlying sample size: the denominator (registered eligible population) per month is in data_denominator_trend.csv and in the denominator column of every measures CSV.
-
-CONTROLS:
-The OpenSAFELY measures framework rounds every numerator and denominator to the nearest 5 and redacts cells of 1 to 7 before the CSVs are written; the visualisation scripts consume only those released values and do not re-round (which would double-round). Counts in the trend tables are rounded to the nearest 5 with cells 1 to 7 redacted; percent resistant is computed from rounded counts and suppressed if either count is redacted; row totals sum rounded values. Figures plot only the released rounded measures, with redacted months or strata excluded rather than shown as zero. data_rate_by_period.csv carries sum_rounded_numerator, sum_rounded_denominator and rate_per_100k_person_yr so the rounded provenance of each pooled rate is auditable.
-
-
-================================================================
-GROUP 3 — REGRESSION ODDS-RATIO TABLES (18 files)
-================================================================
-FILES:
-output/tables/step1_or_table.csv, step1_cohort_n.csv, step1_vif.csv
-output/figures/fig_step1_forest.png
-output/tables/step1_sens_or_table.csv, step1_sens_cohort_n.csv, step1_sens_vif.csv
-output/figures/fig_step1_sens_forest.png
-output/tables/step1b_or_table.csv, step1b_cohort_n.csv, step1b_vif.csv
-output/figures/fig_step1b_forest.png
-output/tables/step1b_sens_or_table.csv, step1b_sens_cohort_n.csv, step1b_sens_vif.csv
-output/figures/fig_step1b_sens_forest.png
-output/tables/step1_univariate_or_table.csv, step1_univariate_cohort_n.csv
-
-CONTEXT:
-Risk-factor odds ratios from logistic regression. step1 is the primary 1:6 matched conditional logistic (resistance-coded BSI cases vs no-BSI controls; exact sex and stepwise birth-year matching; four cohorts all/HOHA/COHA/COCA; three model tiers M0 crude, M1 inequality-adjusted, M2 fully adjusted with 12 predictors), with step1_sensitivity_no_pericovid the peri-COVID-excluded version (covid_6w dropped). step1b is an unconditional logistic within the BSI cohort (outcome has_amr, age and sex as explicit covariates), with step1b_sensitivity_no_pericovid its peri-COVID-excluded version. step1_univariate_or gives crude conditional-logistic ORs for each of 58 patient characteristics on the matched cohort. Regression population size and degrees of freedom: the rounded N cases, N controls and (for matched analyses) N matched sets per cohort are in the *_cohort_n.csv files; the conditional (step1, step1_univariate_or) and unconditional (step1b) models have residual degrees of freedom of approximately N minus the number of estimated parameters (the 12 predictors, plus age, age-squared and sex for step1b), which with cohort Ns in the tens of thousands is far above any disclosure threshold. VIF files report design-matrix collinearity diagnostics per predictor.
-
-CONTROLS:
-The OR tables carry effect estimates only (odds ratio with 95% CI and p-value) and no raw counts. Any row where the underlying cohort-by-term-source-variable level has 7 or fewer cases or 7 or fewer controls is suppressed to NA; suppression is keyed by the actual term source variable parsed from the model term name, so sparse adjustment-covariate terms are also suppressed. The exact term-level case and control counts that drive this suppression are NOT in this release; they are written to separate files (step1_term_level_counts.csv, step1_sens_term_level_counts.csv, step1b_term_level_counts.csv, step1b_sens_term_level_counts.csv, step1_univariate_term_counts.csv) retained server-side as highly sensitive, to prevent reconstructive disclosure if co-released with the suppressed OR tables. The cohort_n tables are rounded to the nearest 5 with cells 1 to 7 redacted. VIF tables are not patient counts and are not subject to count-based SDC. Forest plots are derived from the same suppressed OR tables, with suppressed rows and missing/unknown ascertainment-artefact rows excluded from display.
-
-
-================================================================
-GROUP 4 — INTERRUPTED TIME-SERIES (13 files)
-================================================================
-FILES:
-output/tables_its/its_estimates.csv, its_imd_interaction.csv, its_subgroup_estimates.csv
-output/figures_its/fig_its_resistant_rate.png, fig_its_imd_interaction.png, fig_its_by_imd.png, fig_its_by_region.png, fig_its_by_age.png, fig_its_by_sex.png, fig_its_forest_imd.png, fig_its_forest_region.png, fig_its_forest_age.png, fig_its_forest_sex.png
-
-CONTEXT:
-Segmented quasi-Poisson interrupted time-series of the monthly resistance-coded BSI rate, adapting the COVID-Collateral method (Mansfield 2021): three pandemic periods with breakpoints at March 2020 and January 2022, calendar-month seasonality, a lag-1 AR(1) residual, and overdispersion-scaled confidence intervals. its_estimates.csv gives the overall level and slope changes at each breakpoint (rate ratios with 95% CI); its_imd_interaction.csv gives the IMD-quintile by period interaction and its p-value, the formal test of whether the deprivation gap widened; its_subgroup_estimates.csv gives per-level reduction (during-COVID level) and recovery (post-COVID slope) rate ratios for IMD, region, age and sex, with the residual degrees of freedom and during/post non-zero month counts and an unstable flag for thin subgroups. The figures are the overall ITS, the IMD interaction, four by-subgroup panel figures (observed plus fitted plus 95% CI per level), and four by-subgroup forest figures (reduction and recovery rate ratios). The inputs are the rounded measures from Group 2; the outputs are rate ratios and figures, with no counts.
-
-CONTROLS:
-The inputs are the already-SDC-rounded monthly measures (numerator and denominator rounded to the nearest 5, cells 1 to 7 redacted by the OpenSAFELY measures framework); the script consumes only those released values and does not re-round. The outputs are model rate ratios with 95% CI and figures of fitted rates; no counts are written. Degrees of freedom per fitted subgroup level are reported directly in its_subgroup_estimates.csv. By-subgroup forests carry an unstable flag (residual degrees of freedom below 10, or fewer than 6 non-zero months in the during or post period) so a thin subgroup is plotted as a hollow grey point and is not read as a confident estimate.
-
-
-================================================================
-GROUP 5 — MEDIATION (4 files)
-================================================================
-FILES:
-output/tables/mediation_sequential.csv, mediation_block_share.csv, mediation_n.csv
-output/figures/fig_mediation_waterfall.png
-
-CONTEXT:
-Deprivation-gradient mediation by sequential adjustment (difference method) on the primary matched cohort, describing how the IMD Q1 odds ratio attenuates as mediator blocks are added in a prespecified order (antibiotics, then frailty, then comorbidity, then care home, then peri-index COVID). mediation_sequential.csv gives the IMD Q1 odds ratio with 95% CI at each adjustment step and the cumulative percent of the crude gradient explained; mediation_block_share.csv gives each block's share of the total attenuation with cluster-bootstrap CIs that resample whole matched sets; mediation_n.csv gives the rounded analysed N cases, controls and sets and the IMD Q1 stratum N; the figure is a waterfall of the IMD Q1 odds ratio across blocks. This is descriptive attenuation, not causal mediation (the r:v2 image has no formal mediation package); order-dependence of block shares and odds-ratio non-collapsibility mean the attenuation is an upper bound. Underlying sample size and degrees of freedom: the rounded analysed N and IMD Q1 stratum N are in mediation_n.csv; the models are conditional logistic on the matched cohort with residual degrees of freedom of approximately N minus the number of parameters.
-
-CONTROLS:
-The outputs are rate-ratio attenuation tables and a waterfall figure; no raw counts beyond the rounded Ns in mediation_n.csv (rounded to the nearest 5, cells 1 to 7 redacted). The entire decomposition is suppressed and a placeholder output is written if the smallest IMD stratum has 7 or fewer cases or controls. No term-level counts are written.
-
-
-================================================================
-FILES RETAINED SERVER-SIDE (20 highly sensitive, in NO group)
-================================================================
-Five patient-level datasets (dataset.csv.gz, dataset_combined.csv.gz, dataset_controls.csv.gz, dataset_controls_inherited.csv.gz, dataset_controls_inherited_no_pericovid.csv.gz); two resistant-case files; six matched files and two matching-report logs (primary and sensitivity); and five term-level count files (step1_term_level_counts.csv, step1_sens_term_level_counts.csv, step1b_term_level_counts.csv, step1b_sens_term_level_counts.csv, step1_univariate_term_counts.csv) that drive sparse suppression and are withheld to prevent reconstructive disclosure. The matching report logs contain exact matched and unmatched counts that would not pass SDC.
+DO NOT REQUEST:
+output/measures_extended/*.csv
+output/dataset*.csv.gz
+output/full_factors/*.csv.gz
+output/matched/*
+output/tables/step1_term_level_counts.csv
+output/tables/step1b_term_level_counts.csv
+output/tables/step1_sens_term_level_counts.csv
+output/tables/step1b_sens_term_level_counts.csv

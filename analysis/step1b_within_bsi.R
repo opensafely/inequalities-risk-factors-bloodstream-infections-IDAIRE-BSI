@@ -12,7 +12,7 @@
 #     i.e. all patients with at least one APCS sepsis/BSI ICD-10 code.
 #   - Outcome: has_amr (TRUE = resistant; FALSE = non-resistant BSI).
 #   - No 1:6 matching → age and sex MUST be in every model.
-#   - Same 4-cohort split as Step 1: all / HOHA / COHA / COCA, by the
+#   - Same 3-cohort split as Step 1: all / CA / HA, by the
 #     case-side bsi_acquisition label that already exists on every row.
 #
 # Model tiers per cohort × predictor:
@@ -23,7 +23,7 @@
 #   M2 fully_adj      : has_amr ~ all 12 prespecified predictors
 #                       + age + I(age^2) + sex (one fit per cohort)
 #
-# Per cohort: 12 + 12 + 1 = 25 fits. Across 4 cohorts: 100 fits.
+# Per cohort: 12 + 12 + 1 = 25 fits. Across 3 cohorts: 75 fits.
 #
 # Outputs (moderately_sensitive):
 #   output/tables/step1b_or_table.csv
@@ -36,11 +36,7 @@
 #     co-releasing it with the OR table would risk reconstructive
 #     disclosure of small strata.)
 #
-# UKHSA HOHA/COHA/COCA proxy as in step1_conditional_logistic.R:
-#   HOHA  = BSI ICD-10 NOT in primary_diagnosis
-#   COHA  = BSI in primary_diagnosis AND another APCS spell discharged
-#           in the 28 days before index admission
-#   COCA  = BSI in primary_diagnosis AND no APCS spell in prior 28 days
+# CA/HA classification is supplied by dataset_definition.py.
 #
 # SDC: cohort_n round-5 + redact 1-7. OR rows suppressed (or → NA)
 # where the underlying cohort × term level has <=7 AMR cases or
@@ -92,7 +88,7 @@ BOOL_COLS <- c(
 CHR_COLS_HARMONISE <- c(
   "abx_prior_year_cat", "frailty", "imd_quintile", "ethnicity6",
   "smoking_status", "rural_urban", "region",
-  "bsi_acquisition", "bsi_acquisition_proxy", "bsi_acquisition_basis",
+  "bsi_acquisition", "bsi_acquisition_basis",
   "multimorbidity_band", "sex"
 )
 
@@ -101,7 +97,18 @@ CHR_COLS_HARMONISE <- c(
 # LOAD DATA
 # =====================================================================
 cat("Loading hospital-only BSI cohort...\n")
-df <- read_csv(DATA_CSV, show_col_types = FALSE)
+df <- read_csv(
+  DATA_CSV,
+  col_types = cols(
+    date_of_death = col_date(),
+    ons_date_of_death = col_date(),
+    death_date = col_date(),
+    first_covid_sgss_date = col_date(),
+    first_covid_primary_care_date = col_date(),
+    first_covid_hospital_date = col_date()
+  ),
+  show_col_types = FALSE
+)
 
 cat("Total rows:", nrow(df), "\n")
 cat("has_amr distribution (raw):\n")
@@ -162,8 +169,7 @@ df <- df %>%
                      levels = c("none", "mild", "moderate", "severe")),
     abx_prior_year_cat = factor(abx_prior_year_cat,
                                 levels = c("0", "1", "2-3", "4+")),
-    bsi_acquisition = factor(bsi_acquisition,
-                             levels = c("HOHA", "COHA", "COCA")),
+    bsi_acquisition = factor(bsi_acquisition, levels = c("CA", "HA")),
     across(all_of(intersect(BOOL_COLS, names(.))),
            ~ . == "True" | . == "TRUE" | . == TRUE | . == "1")
   )
@@ -190,13 +196,12 @@ cat("Study-window restriction (", format(STUDY_START), "to",
 
 
 # =====================================================================
-# COHORT DEFINITIONS (same as step1: all + UKHSA HOHA / COHA / COCA)
+# COHORT DEFINITIONS
 # =====================================================================
 cohorts <- list(
-  all  = df,
-  HOHA = df %>% filter(bsi_acquisition == "HOHA"),
-  COHA = df %>% filter(bsi_acquisition == "COHA"),
-  COCA = df %>% filter(bsi_acquisition == "COCA")
+  all = df,
+  CA = df %>% filter(bsi_acquisition == "CA"),
+  HA = df %>% filter(bsi_acquisition == "HA")
 )
 
 
@@ -245,7 +250,9 @@ make_formula <- function(focal_vars, extra_adjust) {
 # unconverged fits are caught earlier and skipped.
 tidy_glm_safe <- function(m) {
   out <- tryCatch(
-    broom::tidy(m, exponentiate = TRUE, conf.int = TRUE),
+    suppressWarnings(
+      broom::tidy(m, exponentiate = TRUE, conf.int = TRUE)
+    ),
     error = function(e) {
       message("  profile CI failed (", conditionMessage(e),
               "); falling back to Wald CI.")
@@ -269,7 +276,9 @@ fit_one <- function(data, cohort, model_type, predictor,
                     focal_vars, extra_adjust) {
   f <- make_formula(focal_vars, extra_adjust)
   m <- tryCatch(
-    glm(f, data = data, family = binomial(link = "logit")),
+    suppressWarnings(
+      glm(f, data = data, family = binomial(link = "logit"))
+    ),
     error = function(e) {
       message("glm failed [", cohort, " / ", model_type,
               " / ", predictor, "]: ", conditionMessage(e))
@@ -504,7 +513,8 @@ ARTEFACT_TERMS_PATTERN <- "Missing$|unknown$"
 
 forest_df <- or_table %>%
   filter(model_type == "fully_adj",
-         !is.na(or), !is.na(ci_low), !is.na(ci_high)) %>%
+         !is.na(or), !is.na(ci_low), !is.na(ci_high),
+         or > 0, ci_low > 0, ci_high > 0) %>%
   filter(!grepl(ADJUST_TERMS_PATTERN, term),
          !grepl(ARTEFACT_TERMS_PATTERN, term))
 
@@ -521,8 +531,7 @@ if (nrow(forest_df) == 0) {
                      unname(TERM_LABELS[term]),
                      term),
       label  = factor(label, levels = unique(label)),
-      cohort = factor(cohort,
-                      levels = c("all", "HOHA", "COHA", "COCA"))
+      cohort = factor(cohort, levels = c("all", "CA", "HA"))
     )
 
   p_forest <- ggplot(forest_df,
@@ -533,13 +542,14 @@ if (nrow(forest_df) == 0) {
                    position = position_dodge(width = 0.5)) +
     geom_point(size = 2.5, position = position_dodge(width = 0.5)) +
     scale_x_log10() +
-    scale_colour_manual(values = c("all"  = "#08306b",
-                                   "HOHA" = "#d95f02",
-                                   "COHA" = "#fdae6b",
-                                   "COCA" = "#2c7fb8")) +
+    scale_colour_manual(values = c(
+      "all" = "#2f4858",
+      "CA" = "#33658a",
+      "HA" = "#f26419"
+    )) +
     labs(
       title    = "Step 1B: Resistant vs Non-resistant BSI within Hospital BSI Cohort (fully adjusted)",
-      subtitle = "Unconditional logistic, has_amr ~ predictors + age + I(age^2) + sex; UKHSA HOHA / COHA / COCA proxies",
+      subtitle = "Unconditional logistic model, stratified by CA and HA BSI",
       x        = "Adjusted odds ratio (log scale)",
       y        = NULL,
       colour   = "Cohort"

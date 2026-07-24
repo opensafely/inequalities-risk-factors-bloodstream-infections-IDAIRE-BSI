@@ -26,7 +26,7 @@
 #   output/dataset_controls_inherited.csv.gz       — control covariates @ inherited index
 #
 # Cohort: "all" only (every matched set). Unlike step1, this companion
-# does NOT split by HOHA / COHA / COCA — Matt's table is the headline
+# does not split by CA / HA because Matt's table is the headline
 # whole-cohort univariate screen. (Onset-stratified univariate tables
 # can be added later by looping `cohorts` as step1 does; the SDC and
 # fitting machinery below are already cohort-keyed to make that cheap.)
