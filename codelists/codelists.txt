@@ -6,6 +6,7 @@ user/BillyZhongUOM/amr_snomed_primarycare/4136babd
 
 opensafely/ethnicity-snomed-0removed/22911876
 opensafely/migration-status/4095ab22
+user/YaminaB/migration-status/47586e6d
 opensafely/covid-identification/7bbfd8eb
 opensafely/covid-19-identification-primary-care/507a5797
 opensafely/smoking-clear/2020-04-29
@@ -20,6 +21,7 @@ bristol/multimorbidity_copd/11c97d7b
 bristol/multimorbidity_alcoholproblems/625d5706
 bristol/multimorbidity_atrial-fibrillation/0f16bd85
 bristol/multimorbidity_cancer/7e1f8a31
+bristol/multimorbidity_chronic-kidney-disease/651016fc
 bristol/multimorbidity_dementia/43e863e5
 bristol/multimorbidity_diabetes/2ad8f0b0
 bristol/multimorbidity_epilepsy/78ba0a45
@@ -57,3 +59,22 @@ nhsd-primary-care-domain-refsets/pd_cod/20250912
 opensafely/hiv-aids/1efade93
 nhsd-primary-care-domain-refsets/osteo_cod/20250912
 nhsd-primary-care-domain-refsets/thy_cod/20250912
+
+# Full risk-factor forest, additional index-date covariates
+nhsd-primary-care-domain-refsets/bmi_cod/20260630
+nhsd-primary-care-domain-refsets/depr_cod/20260630
+nhsd-primary-care-domain-refsets/falls_cod/20260630
+nhsd-primary-care-domain-refsets/ms_cod/20260630
+nhsd-primary-care-domain-refsets/pepticulcer_cod/20260630
+opensafely/anxiety-disorders/6aef605a
+opensafely/dyslipidemia/60a16e5e
+opensafely/fragility/2020-09-14
+opensafely/osteoarthritis/2020-06-04
+opensafely/psoriasis/01091de1
+opensafely/symptoms-breathlessness-new/5aee78ee
+opensafely/symptoms-dizzy/5c7be00c
+opensafely/symptoms-sleep-disturbance/59c92016
+opensafely/symptoms-visual-disturbance/1711aba2
+opensafely/symptoms-weight-loss-and-reduced-appetite/7e02386c
+user/tom-nichols/qt-incontinence/54b8dc76
+user/tom-nichols/qt-poor-mobility-or-housebound/5c0a68c9

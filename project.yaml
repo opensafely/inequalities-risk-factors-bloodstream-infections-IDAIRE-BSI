@@ -101,6 +101,32 @@ actions:
         resistant_bsi_rate_by_age: output/measures/resistant_bsi_rate_by_age.csv
         resistant_bsi_rate_by_sex: output/measures/resistant_bsi_rate_by_sex.csv
 
+  # Sensitivity analysis: first BSI recorded in all available APCS
+  # history. Patients leave the denominator risk set after their first
+  # recorded BSI. This branch does not change the recurrent-burden
+  # measures used by the established ITS.
+  generate_measures_first_recorded:
+    run: ehrql:v1 generate-measures
+         analysis/measures_definition_first_recorded.py
+         --output output/measures_first_recorded/:csv
+    outputs:
+      moderately_sensitive:
+        first_bsi: output/measures_first_recorded/first_recorded_bsi_rate.csv
+        first_resistant_bsi: output/measures_first_recorded/first_recorded_resistant_bsi_rate.csv
+        first_bsi_imd: output/measures_first_recorded/first_recorded_bsi_rate_by_imd.csv
+        first_resistant_bsi_imd: output/measures_first_recorded/first_recorded_resistant_bsi_rate_by_imd.csv
+
+  # Segmented quasi-Poisson models for the first-recorded sensitivity
+  # analysis. Only aggregate tables are emitted; figures are drawn
+  # locally after release.
+  its_first_recorded_analysis:
+    run: r:v2 analysis/its_first_recorded_analysis.R
+    needs: [generate_measures_first_recorded]
+    outputs:
+      moderately_sensitive:
+        monthly: output/tables_its_first_recorded/first_recorded_monthly.csv
+        estimates: output/tables_its_first_recorded/first_recorded_its_estimates.csv
+
   # Step 4: Control cohort (no-BSI population for matching)
   generate_controls:
     run: ehrql:v1 generate-dataset analysis/dataset_definition_controls.py
@@ -201,6 +227,43 @@ actions:
     outputs:
       highly_sensitive:
         dataset: output/dataset_controls_inherited.csv.gz
+
+  # Second-pass index-date extraction of clinical factors that are not
+  # present in the established case and inherited-control datasets.
+  # These actions reuse the existing cohort membership and matching.
+  generate_full_factors_cases:
+    run: ehrql:v1 generate-dataset
+         analysis/dataset_definition_full_factors_cases.py
+         --output output/full_factors/cases.csv.gz
+    needs: [generate_dataset]
+    outputs:
+      highly_sensitive:
+        dataset: output/full_factors/cases.csv.gz
+
+  generate_full_factors_controls:
+    run: ehrql:v1 generate-dataset
+         analysis/dataset_definition_full_factors_controls.py
+         --output output/full_factors/controls.csv.gz
+    needs: [generate_controls_inherited]
+    outputs:
+      highly_sensitive:
+        dataset: output/full_factors/controls.csv.gz
+
+  # Full crude matched forest specification. Each characteristic is
+  # fitted in a separate conditional logistic regression, following
+  # the 60-factor layout of van Staa et al (Infection 2024).
+  # One aggregate table is released; the forest is drawn locally.
+  full_risk_factor_or:
+    run: r:v2 analysis/full_risk_factor_or.R
+    needs:
+      - generate_dataset
+      - match_cases_controls
+      - generate_controls_inherited
+      - generate_full_factors_cases
+      - generate_full_factors_controls
+    outputs:
+      moderately_sensitive:
+        full_or: output/tables/full_risk_factor_or_table.csv
 
   # Step 7: Step 1 conditional logistic regression (4 cohorts × 3 tier).
   step1_conditional_logistic:

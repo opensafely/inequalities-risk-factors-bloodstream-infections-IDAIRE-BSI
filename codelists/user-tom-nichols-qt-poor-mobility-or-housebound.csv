@@ -1,0 +1,177 @@
+code,term
+102491009,Immobile
+105503008,Dependence on wheelchair
+1069331000000102,Does mobilise using indoor motorised wheelchair
+1069801000000101,Difficulty rising from chair without assistance
+1070161000000108,Difficulty getting up from floor
+1070531000000108,Difficulty mobilising using mobility scooter
+1070541000000104,Difficulty mobilising over uneven ground
+1070551000000101,Difficulty mobilising using indoor motorised wheelchair
+1070561000000103,Difficulty mobilising using outdoor motorised wheelchair
+1071421000000104,Does not rise from chair without assistance
+1071791000000106,Does not get into bed without assistance
+1071841000000108,Does not get out of bed without assistance
+1071851000000106,Does not get up from floor
+1072211000000102,Does not mobilise using mobility scooter
+1072221000000108,Does not mobilise over uneven ground
+1072231000000105,Does not mobilise using outdoor motorised wheelchair
+1073881000000104,Does mobilise using outdoor motorised wheelchair
+1074691000000101,Unable to rise from chair without assistance
+1074991000000106,Unable to get into bed without assistance
+1075001000000104,Unable to get out of bed without assistance
+1075011000000102,Unable to get up from floor
+1075401000000106,Unable to mobilise over uneven ground
+1075411000000108,Unable to mobilise using indoor motorised wheelchair
+1079961000000104,Difficulty rising from chair on first attempt
+1079971000000106,Difficulty rising from chair with more than one attempt
+1080001000000102,Does not rise from chair on first attempt
+1080011000000100,Does not rise from chair with more than one attempt
+1080021000000106,Unable to rise from chair on first attempt
+1080031000000108,Unable to rise from chair with more than one attempt
+129857008,Impaired wheelchair mobility
+129859006,Impaired bed mobility
+1325371000000107,Requires home visit appointments
+135837009,Wheelchair applied for
+138079003,Housebound
+142665000,Uses zimmer frame
+160681005,Mobile outside with aid
+160683008,Needs walking aid in home
+160684002,Confined to chair
+160685001,Bed-ridden
+160689007,Housebound
+160692006,Mobility very poor
+160693001,Mobility poor
+165243005,Independent in wheelchair
+165244004,Minimal help in wheelchair
+165255004,Uses zimmer frame
+203241000000107,Uses wheelchair indoors
+203251000000105,Uses wheelchair outdoors
+206782006,[D] Poor mobility
+228613001,Provision of wheelchair
+276041000000103,Temporarily housebound
+276051000000100,Temporarily housebound 
+276061000000102,Temporarily housebound 
+301498003,Unable to mobilize indoors
+301504006,Unable to get in and out of shower
+301510006,Unable to get into shower
+301517009,Unable to get out of shower
+301523004,Unable to get in and out of bath
+301529000,Unable to get in bath
+301535000,Unable to get out of bath
+301539006,Unable to get on and off toilet
+301545003,Unable to get on to toilet
+301551008,Unable to get off toilet
+301558002,Unable to move around supporting self on furniture
+301564009,Unable to mobilize outside
+301566006,Does not mobilize outside
+301571004,Unable to mobilize using mobility aids
+301573001,Does not mobilize using mobility aids
+301574007,Difficulty mobilizing using mobility aids
+301576009,Able to mobilize using wheelchair
+301577000,Unable to mobilize using wheelchair
+301578005,Does mobilize using wheelchair
+301579002,Does not mobilize using wheelchair
+301580004,Difficulty mobilizing using wheelchair
+301638005,Unable to get on and off furniture
+301640000,Does not get on and off furniture
+301645005,Unable to get in and out of a chair
+301647002,Does not get in and out of a chair
+301648007,Difficulty getting in and out of a chair
+301657001,Unable to get out of a chair
+301659003,Does not get out of a chair
+301660008,Difficulty getting out of a chair
+301663005,Unable to get on and off a bed
+301665003,Does not get on and off a bed
+301670005,Unable to get on a bed
+301672002,Does not get on a bed
+301676004,Unable to get off a bed
+301678003,Does not get off a bed
+301682001,Unable to move in bed
+301685004,Difficulty moving in bed
+301688002,Unable to roll over in bed
+301691002,Difficulty rolling over in bed
+301694005,Unable to move up and down bed
+301697003,Difficulty moving up and down bed
+302043000,Unable to mobilize
+302045007,Does not mobilize
+302046008,Difficulty mobilizing
+302269003,Able to perform wheelchair transfers
+302270002,Unable to perform wheelchair transfers
+302271003,Does perform wheelchair transfers
+302272005,Does not perform wheelchair transfers
+302273000,Difficulty performing wheelchair transfers
+302275007,Able to transfer between wheelchair and toilet
+302276008,Unable to transfer between wheelchair and toilet
+302277004,Does transfer between wheelchair and toilet
+302278009,Does not transfer between wheelchair and toilet
+302279001,Difficulty transferring between wheelchair and toilet
+303494008,Unable to turn onto side in bed
+303498006,Difficulty turning onto side in bed
+316114003,[V]Dependence on wheelchair
+316247003,[V]Reduced mobility
+364934000,Finding related to ability to perform wheelchair transfers
+364935004,Finding related to ability to transfer between wheelchair and toilet
+365113003,Finding related to ability to mobilize using wheelchair
+39061000000102,Impaired mobility
+408509005,Referred for wheelchair assessment
+411191000000105,[V]Dependence on wheelchair
+413121008,Dependent on helper pushing wheelchair
+41321000000105,Impaired mobility
+416111000000107,[V]Reduced mobility
+428415003,Temporarily housebound
+46501000000103,Impaired mobility
+47561000000102,Impaired mobility
+495881000000100,[D]Poor mobility
+712501004,Requires supervision to perform wheelchair transfer
+714923008,Difficulty transferring from bed to wheelchair
+715000004,Unable to mobilize in home
+715002007,Does not mobilize in home
+715077002,Able to transfer from bed to wheelchair
+715078007,Able to transfer from car to wheelchair
+715081002,Able to transfer from chair to wheelchair
+715083004,Able to transfer from toilet to wheelchair
+715084005,Able to transfer from wheelchair to bed
+715085006,Able to transfer from wheelchair to car
+715086007,Able to transfer from wheelchair to chair
+715087003,Able to transfer from wheelchair to toilet
+715091008,Difficulty transferring from car to wheelchair
+715094000,Difficulty transferring from chair to wheelchair
+715096003,DIfficulty transferring from toilet to wheelchair
+715097007,Difficulty transferring from wheelchair to bed
+715098002,Difficulty transferring from wheelchair to car
+715099005,Difficulty transferring from wheelchair to chair
+715100002,Difficulty transferring from wheelchair to toilet
+715102005,Does not transfer from bed to wheelchair
+715103000,Does not transfer from car to wheelchair
+715106008,Does not transfer from chair to wheelchair
+715108009,Does not transfer from toilet to wheelchair
+715109001,Does not transfer from wheelchair to bed
+715110006,Does not transfer from wheelchair to car
+715111005,Does not transfer from wheelchair to chair
+715112003,Does not transfer from wheelchair to toilet
+715114002,Does transfer from bed to wheelchair
+715115001,Does transfer from car to wheelchair
+715118004,Does transfer from chair to wheelchair
+715120001,Does transfer from toilet to wheelchair
+715121002,Does transfer from wheelchair to bed
+715122009,Does transfer from wheelchair to car
+715123004,Does transfer from wheelchair to chair
+715124005,Does transfer from wheelchair to toilet
+715129000,Unable to transfer from bed to wheelchair
+715130005,Unable to transfer from car to wheelchair
+715133007,Unable to transfer from chair to wheelchair
+715135000,Unable to transfer from toilet to wheelchair
+715136004,Unable to transfer from wheelchair to bed
+715137008,Unable to transfer from wheelchair to car
+715138003,Unable to transfer from wheelchair to chair
+715139006,Unable to transfer from wheelchair to toilet
+735392002,Dependent lymphedema due to impaired mobility
+759311000000103,Housebound patient review
+759321000000109,Housebound patient review 
+760661000000106,No longer housebound
+760671000000104,No longer housebound 
+762291000000104,Unable to mobilise using mobility scooter
+812931000000109,Referral for wheelchair assessment
+82971005,Impaired mobility
+8510008,Reduced mobility
+894131000000102,Referral to wheelchair service
