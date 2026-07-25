@@ -16,7 +16,10 @@ suppressPackageStartupMessages({
 })
 
 
-MEASURES_DIR <- "output/measures_extended"
+MEASURES_DIRS <- file.path(
+  "output/measures_extended",
+  c("2017_2018", "2019_2020", "2021_2022", "2023_2024", "2025")
+)
 OUTPUT_CSV <- "output/release/rates_its.csv"
 
 WINDOW_START <- as.Date("2017-06-01")
@@ -86,8 +89,11 @@ dir.create(dirname(OUTPUT_CSV), recursive = TRUE, showWarnings = FALSE)
 
 
 read_one_measure <- function(event_definition, outcome, acquisition, file_stem) {
-  path <- file.path(MEASURES_DIR, paste0(file_stem, ".csv"))
-  d <- read_csv(path, show_col_types = FALSE)
+  paths <- file.path(MEASURES_DIRS, paste0(file_stem, ".csv"))
+  d <- map_dfr(
+    paths,
+    ~ read_csv(.x, show_col_types = FALSE)
+  )
   if (!"imd_quintile" %in% names(d)) {
     d$imd_quintile <- "All"
   }

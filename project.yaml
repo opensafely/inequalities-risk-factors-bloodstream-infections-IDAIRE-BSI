@@ -117,34 +117,147 @@ actions:
         first_resistant_bsi_imd: output/measures_first_recorded/first_recorded_resistant_bsi_rate_by_imd.csv
 
   # Age and IMD-specific inputs for directly standardised first-recorded
-  # and monthly unique-patient rates. The raw measure files stay inside
-  # the SDE. Only the consolidated R output is requested for release.
-  generate_measures_extended:
+  # and monthly unique-patient rates. The date-partitioned actions use one
+  # shared definition and keep each real-data database job below the platform
+  # time limit. Raw measure files stay inside the SDE.
+  generate_measures_extended_2017_2018:
     run: ehrql:v1 generate-measures
          analysis/measures_definition_extended.py
-         --output output/measures_extended/:csv
+         --output output/measures_extended/2017_2018/:csv
+         --
+         --start_date 2017-06-01
+         --n_months 19
     outputs:
       highly_sensitive:
-        monthly_bsi_all: output/measures_extended/monthly_unique_bsi_all.csv
-        monthly_bsi_all_imd: output/measures_extended/monthly_unique_bsi_all_imd.csv
-        monthly_bsi_ca: output/measures_extended/monthly_unique_bsi_ca.csv
-        monthly_bsi_ha: output/measures_extended/monthly_unique_bsi_ha.csv
-        monthly_resistant_all: output/measures_extended/monthly_unique_resistant_bsi_all.csv
-        monthly_resistant_all_imd: output/measures_extended/monthly_unique_resistant_bsi_all_imd.csv
-        monthly_resistant_ca: output/measures_extended/monthly_unique_resistant_bsi_ca.csv
-        monthly_resistant_ha: output/measures_extended/monthly_unique_resistant_bsi_ha.csv
-        first_bsi_all: output/measures_extended/first_recorded_bsi_all.csv
-        first_bsi_all_imd: output/measures_extended/first_recorded_bsi_all_imd.csv
-        first_bsi_ca: output/measures_extended/first_recorded_bsi_ca.csv
-        first_bsi_ha: output/measures_extended/first_recorded_bsi_ha.csv
-        first_resistant_all: output/measures_extended/first_recorded_resistant_bsi_all.csv
-        first_resistant_all_imd: output/measures_extended/first_recorded_resistant_bsi_all_imd.csv
-        first_resistant_ca: output/measures_extended/first_recorded_resistant_bsi_ca.csv
-        first_resistant_ha: output/measures_extended/first_recorded_resistant_bsi_ha.csv
+        monthly_bsi_all: output/measures_extended/2017_2018/monthly_unique_bsi_all.csv
+        monthly_bsi_all_imd: output/measures_extended/2017_2018/monthly_unique_bsi_all_imd.csv
+        monthly_bsi_ca: output/measures_extended/2017_2018/monthly_unique_bsi_ca.csv
+        monthly_bsi_ha: output/measures_extended/2017_2018/monthly_unique_bsi_ha.csv
+        monthly_resistant_all: output/measures_extended/2017_2018/monthly_unique_resistant_bsi_all.csv
+        monthly_resistant_all_imd: output/measures_extended/2017_2018/monthly_unique_resistant_bsi_all_imd.csv
+        monthly_resistant_ca: output/measures_extended/2017_2018/monthly_unique_resistant_bsi_ca.csv
+        monthly_resistant_ha: output/measures_extended/2017_2018/monthly_unique_resistant_bsi_ha.csv
+        first_bsi_all: output/measures_extended/2017_2018/first_recorded_bsi_all.csv
+        first_bsi_all_imd: output/measures_extended/2017_2018/first_recorded_bsi_all_imd.csv
+        first_bsi_ca: output/measures_extended/2017_2018/first_recorded_bsi_ca.csv
+        first_bsi_ha: output/measures_extended/2017_2018/first_recorded_bsi_ha.csv
+        first_resistant_all: output/measures_extended/2017_2018/first_recorded_resistant_bsi_all.csv
+        first_resistant_all_imd: output/measures_extended/2017_2018/first_recorded_resistant_bsi_all_imd.csv
+        first_resistant_ca: output/measures_extended/2017_2018/first_recorded_resistant_bsi_ca.csv
+        first_resistant_ha: output/measures_extended/2017_2018/first_recorded_resistant_bsi_ha.csv
+
+  generate_measures_extended_2019_2020:
+    run: ehrql:v1 generate-measures
+         analysis/measures_definition_extended.py
+         --output output/measures_extended/2019_2020/:csv
+         --
+         --start_date 2019-01-01
+         --n_months 24
+    outputs:
+      highly_sensitive:
+        monthly_bsi_all: output/measures_extended/2019_2020/monthly_unique_bsi_all.csv
+        monthly_bsi_all_imd: output/measures_extended/2019_2020/monthly_unique_bsi_all_imd.csv
+        monthly_bsi_ca: output/measures_extended/2019_2020/monthly_unique_bsi_ca.csv
+        monthly_bsi_ha: output/measures_extended/2019_2020/monthly_unique_bsi_ha.csv
+        monthly_resistant_all: output/measures_extended/2019_2020/monthly_unique_resistant_bsi_all.csv
+        monthly_resistant_all_imd: output/measures_extended/2019_2020/monthly_unique_resistant_bsi_all_imd.csv
+        monthly_resistant_ca: output/measures_extended/2019_2020/monthly_unique_resistant_bsi_ca.csv
+        monthly_resistant_ha: output/measures_extended/2019_2020/monthly_unique_resistant_bsi_ha.csv
+        first_bsi_all: output/measures_extended/2019_2020/first_recorded_bsi_all.csv
+        first_bsi_all_imd: output/measures_extended/2019_2020/first_recorded_bsi_all_imd.csv
+        first_bsi_ca: output/measures_extended/2019_2020/first_recorded_bsi_ca.csv
+        first_bsi_ha: output/measures_extended/2019_2020/first_recorded_bsi_ha.csv
+        first_resistant_all: output/measures_extended/2019_2020/first_recorded_resistant_bsi_all.csv
+        first_resistant_all_imd: output/measures_extended/2019_2020/first_recorded_resistant_bsi_all_imd.csv
+        first_resistant_ca: output/measures_extended/2019_2020/first_recorded_resistant_bsi_ca.csv
+        first_resistant_ha: output/measures_extended/2019_2020/first_recorded_resistant_bsi_ha.csv
+
+  generate_measures_extended_2021_2022:
+    run: ehrql:v1 generate-measures
+         analysis/measures_definition_extended.py
+         --output output/measures_extended/2021_2022/:csv
+         --
+         --start_date 2021-01-01
+         --n_months 24
+    outputs:
+      highly_sensitive:
+        monthly_bsi_all: output/measures_extended/2021_2022/monthly_unique_bsi_all.csv
+        monthly_bsi_all_imd: output/measures_extended/2021_2022/monthly_unique_bsi_all_imd.csv
+        monthly_bsi_ca: output/measures_extended/2021_2022/monthly_unique_bsi_ca.csv
+        monthly_bsi_ha: output/measures_extended/2021_2022/monthly_unique_bsi_ha.csv
+        monthly_resistant_all: output/measures_extended/2021_2022/monthly_unique_resistant_bsi_all.csv
+        monthly_resistant_all_imd: output/measures_extended/2021_2022/monthly_unique_resistant_bsi_all_imd.csv
+        monthly_resistant_ca: output/measures_extended/2021_2022/monthly_unique_resistant_bsi_ca.csv
+        monthly_resistant_ha: output/measures_extended/2021_2022/monthly_unique_resistant_bsi_ha.csv
+        first_bsi_all: output/measures_extended/2021_2022/first_recorded_bsi_all.csv
+        first_bsi_all_imd: output/measures_extended/2021_2022/first_recorded_bsi_all_imd.csv
+        first_bsi_ca: output/measures_extended/2021_2022/first_recorded_bsi_ca.csv
+        first_bsi_ha: output/measures_extended/2021_2022/first_recorded_bsi_ha.csv
+        first_resistant_all: output/measures_extended/2021_2022/first_recorded_resistant_bsi_all.csv
+        first_resistant_all_imd: output/measures_extended/2021_2022/first_recorded_resistant_bsi_all_imd.csv
+        first_resistant_ca: output/measures_extended/2021_2022/first_recorded_resistant_bsi_ca.csv
+        first_resistant_ha: output/measures_extended/2021_2022/first_recorded_resistant_bsi_ha.csv
+
+  generate_measures_extended_2023_2024:
+    run: ehrql:v1 generate-measures
+         analysis/measures_definition_extended.py
+         --output output/measures_extended/2023_2024/:csv
+         --
+         --start_date 2023-01-01
+         --n_months 24
+    outputs:
+      highly_sensitive:
+        monthly_bsi_all: output/measures_extended/2023_2024/monthly_unique_bsi_all.csv
+        monthly_bsi_all_imd: output/measures_extended/2023_2024/monthly_unique_bsi_all_imd.csv
+        monthly_bsi_ca: output/measures_extended/2023_2024/monthly_unique_bsi_ca.csv
+        monthly_bsi_ha: output/measures_extended/2023_2024/monthly_unique_bsi_ha.csv
+        monthly_resistant_all: output/measures_extended/2023_2024/monthly_unique_resistant_bsi_all.csv
+        monthly_resistant_all_imd: output/measures_extended/2023_2024/monthly_unique_resistant_bsi_all_imd.csv
+        monthly_resistant_ca: output/measures_extended/2023_2024/monthly_unique_resistant_bsi_ca.csv
+        monthly_resistant_ha: output/measures_extended/2023_2024/monthly_unique_resistant_bsi_ha.csv
+        first_bsi_all: output/measures_extended/2023_2024/first_recorded_bsi_all.csv
+        first_bsi_all_imd: output/measures_extended/2023_2024/first_recorded_bsi_all_imd.csv
+        first_bsi_ca: output/measures_extended/2023_2024/first_recorded_bsi_ca.csv
+        first_bsi_ha: output/measures_extended/2023_2024/first_recorded_bsi_ha.csv
+        first_resistant_all: output/measures_extended/2023_2024/first_recorded_resistant_bsi_all.csv
+        first_resistant_all_imd: output/measures_extended/2023_2024/first_recorded_resistant_bsi_all_imd.csv
+        first_resistant_ca: output/measures_extended/2023_2024/first_recorded_resistant_bsi_ca.csv
+        first_resistant_ha: output/measures_extended/2023_2024/first_recorded_resistant_bsi_ha.csv
+
+  generate_measures_extended_2025:
+    run: ehrql:v1 generate-measures
+         analysis/measures_definition_extended.py
+         --output output/measures_extended/2025/:csv
+         --
+         --start_date 2025-01-01
+         --n_months 6
+    outputs:
+      highly_sensitive:
+        monthly_bsi_all: output/measures_extended/2025/monthly_unique_bsi_all.csv
+        monthly_bsi_all_imd: output/measures_extended/2025/monthly_unique_bsi_all_imd.csv
+        monthly_bsi_ca: output/measures_extended/2025/monthly_unique_bsi_ca.csv
+        monthly_bsi_ha: output/measures_extended/2025/monthly_unique_bsi_ha.csv
+        monthly_resistant_all: output/measures_extended/2025/monthly_unique_resistant_bsi_all.csv
+        monthly_resistant_all_imd: output/measures_extended/2025/monthly_unique_resistant_bsi_all_imd.csv
+        monthly_resistant_ca: output/measures_extended/2025/monthly_unique_resistant_bsi_ca.csv
+        monthly_resistant_ha: output/measures_extended/2025/monthly_unique_resistant_bsi_ha.csv
+        first_bsi_all: output/measures_extended/2025/first_recorded_bsi_all.csv
+        first_bsi_all_imd: output/measures_extended/2025/first_recorded_bsi_all_imd.csv
+        first_bsi_ca: output/measures_extended/2025/first_recorded_bsi_ca.csv
+        first_bsi_ha: output/measures_extended/2025/first_recorded_bsi_ha.csv
+        first_resistant_all: output/measures_extended/2025/first_recorded_resistant_bsi_all.csv
+        first_resistant_all_imd: output/measures_extended/2025/first_recorded_resistant_bsi_all_imd.csv
+        first_resistant_ca: output/measures_extended/2025/first_recorded_resistant_bsi_ca.csv
+        first_resistant_ha: output/measures_extended/2025/first_recorded_resistant_bsi_ha.csv
 
   rate_its_extended:
     run: r:v2 analysis/rate_its_extended.R
-    needs: [generate_measures_extended]
+    needs:
+      - generate_measures_extended_2017_2018
+      - generate_measures_extended_2019_2020
+      - generate_measures_extended_2021_2022
+      - generate_measures_extended_2023_2024
+      - generate_measures_extended_2025
     outputs:
       moderately_sensitive:
         rates_its: output/release/rates_its.csv

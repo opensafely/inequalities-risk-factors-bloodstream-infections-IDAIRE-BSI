@@ -20,7 +20,16 @@
 
 import datetime
 
-from ehrql import INTERVAL, Measures, case, minimum_of, months, when, years
+from ehrql import (
+    INTERVAL,
+    Measures,
+    case,
+    get_parameter,
+    minimum_of,
+    months,
+    when,
+    years,
+)
 from ehrql.tables.tpp import (
     addresses,
     apcs,
@@ -36,8 +45,14 @@ from analysis.codelists import amr_icd10_codes, sepsis_icd10_codes
 measures = Measures()
 measures.configure_dummy_data(population_size=5000)
 
-start_date = datetime.date(2017, 1, 1)
-intervals = months(108).starting_on(start_date)
+# The real-data action is partitioned into shorter contiguous date windows.
+# This keeps each database job well below the platform time limit while
+# preserving a single shared definition for all periods.
+start_date = datetime.date.fromisoformat(
+    get_parameter("start_date", default="2017-06-01")
+)
+n_months = get_parameter("n_months", type=int, default=97)
+intervals = months(n_months).starting_on(start_date)
 
 
 registered_1yr = (
