@@ -150,10 +150,73 @@ df <- df %>%
       bmi < 35 ~ "25 to <35",
       bmi < 40 ~ "35 to <40",
       TRUE ~ "40 or more"
+    ),
+    sex_display = case_when(
+      tolower(as.character(sex)) == "female" ~ "Female",
+      tolower(as.character(sex)) == "male" ~ "Male",
+      TRUE ~ "Unknown"
+    ),
+    age_group = case_when(
+      age < 18 ~ "0-17",
+      age < 30 ~ "18-29",
+      age < 40 ~ "30-39",
+      age < 50 ~ "40-49",
+      age < 60 ~ "50-59",
+      age < 70 ~ "60-69",
+      age < 80 ~ "70-79",
+      age >= 80 ~ "80+",
+      TRUE ~ "Missing"
+    ),
+    imd_unknown = is.na(imd_quintile) |
+      tolower(as.character(imd_quintile)) == "unknown",
+    bmi_not_applicable_under18 = !is.na(age) & age < 18,
+    region_baseline = coalesce(na_if(as.character(region), ""), "Unknown"),
+    rural_urban_baseline = coalesce(
+      na_if(as.character(rural_urban), ""), "Unknown"
+    ),
+    study_period = case_when(
+      index_date < as.Date("2020-03-01") ~ "Before March 2020",
+      index_date < as.Date("2022-01-01") ~ "March 2020 to December 2021",
+      TRUE ~ "January 2022 onwards"
     )
   )
 
-missing_variables <- setdiff(unique(spec$variable), names(df))
+core_spec <- tribble(
+  ~section, ~display_order, ~variable, ~label, ~raw_level, ~level, ~reference,
+  "Matching and core characteristics", -109, "sex_display", "Sex", "Female", "Female", FALSE,
+  "Matching and core characteristics", -108, "sex_display", "Sex", "Male", "Male", FALSE,
+  "Matching and core characteristics", -99, "age_group", "Age group", "0-17", "0-17 years", FALSE,
+  "Matching and core characteristics", -98, "age_group", "Age group", "18-29", "18-29 years", FALSE,
+  "Matching and core characteristics", -97, "age_group", "Age group", "30-39", "30-39 years", FALSE,
+  "Matching and core characteristics", -96, "age_group", "Age group", "40-49", "40-49 years", FALSE,
+  "Matching and core characteristics", -95, "age_group", "Age group", "50-59", "50-59 years", FALSE,
+  "Matching and core characteristics", -94, "age_group", "Age group", "60-69", "60-69 years", FALSE,
+  "Matching and core characteristics", -93, "age_group", "Age group", "70-79", "70-79 years", FALSE,
+  "Matching and core characteristics", -92, "age_group", "Age group", "80+", "80 years or older", FALSE,
+  "Matching and core characteristics", -49, "rural_urban_baseline", "Rural or urban residence", "Urban", "Urban", FALSE,
+  "Matching and core characteristics", -48, "rural_urban_baseline", "Rural or urban residence", "Rural", "Rural", FALSE,
+  "Matching and core characteristics", -47, "rural_urban_baseline", "Rural or urban residence", "Unknown", "Unknown", FALSE,
+  "Matching and core characteristics", -39, "study_period", "Study period", "Before March 2020", "Before March 2020", FALSE,
+  "Matching and core characteristics", -38, "study_period", "Study period", "March 2020 to December 2021", "March 2020 to December 2021", FALSE,
+  "Matching and core characteristics", -37, "study_period", "Study period", "January 2022 onwards", "January 2022 onwards", FALSE,
+  "Patient characteristics", 6, "imd_unknown", "Index of Multiple Deprivation", "TRUE", "Unknown", FALSE,
+  "Patient characteristics", 15, "bmi_not_applicable_under18", "Body-mass index", "TRUE", "Not applicable, age under 18 years", FALSE
+)
+
+region_values <- sort(unique(df$region_baseline))
+region_spec <- tibble(
+  section = "Matching and core characteristics",
+  display_order = -79 + seq_along(region_values),
+  variable = "region_baseline",
+  label = "Region",
+  raw_level = region_values,
+  level = region_values,
+  reference = FALSE
+)
+
+baseline_spec <- bind_rows(core_spec, region_spec, spec)
+
+missing_variables <- setdiff(unique(baseline_spec$variable), names(df))
 if (length(missing_variables) > 0) {
   stop("Missing baseline variables: ", paste(missing_variables, collapse = ", "))
 }
@@ -206,8 +269,8 @@ count_one <- function(data, spec_row, group_value) {
 summarise_cohort <- function(data, cohort_name) {
   categorical <- map_dfr(c(1L, 0L), function(group_value) {
     map_dfr(
-      seq_len(nrow(spec)),
-      ~ count_one(data, spec[.x, ], group_value)
+      seq_len(nrow(baseline_spec)),
+      ~ count_one(data, baseline_spec[.x, ], group_value)
     )
   })
 
@@ -216,7 +279,7 @@ summarise_cohort <- function(data, cohort_name) {
     tibble(
       record_type = "continuous",
       section = "Patient characteristics",
-      display_order = 0L,
+      display_order = -110,
       variable = "age",
       label = "Age at index date",
       level = "Median (IQR)",

@@ -8,6 +8,18 @@ actions:
       highly_sensitive:
         dataset: output/dataset.csv.gz
 
+  # Restrict the established BSI cohort to patients with no earlier BSI
+  # in all APCS history available to the backend. This exact patient-level
+  # numerator remains inside the SDE and does not alter matching.
+  generate_first_recorded_cases:
+    run: ehrql:v1 generate-dataset
+         analysis/dataset_definition_first_recorded_cases.py
+         --output output/first_recorded_cases.csv.gz
+    needs: [generate_dataset]
+    outputs:
+      highly_sensitive:
+        dataset: output/first_recorded_cases.csv.gz
+
   # Step 2a: Sepsis trend analysis (monthly counts, resistant %)
   sepsis_trend_analysis:
     run: r:v2 analysis/sepsis_trend_analysis.R
@@ -117,7 +129,7 @@ actions:
         first_resistant_bsi_imd: output/measures_first_recorded/first_recorded_resistant_bsi_rate_by_imd.csv
 
   # Age and IMD-specific inputs for directly standardised first-recorded
-  # and monthly unique-patient rates. The date-partitioned actions use one
+  # rates. The date-partitioned actions use one
   # shared definition and keep each real-data database job below the platform
   # time limit. Raw measure files stay inside the SDE.
   generate_measures_extended_2017_2018:
@@ -253,6 +265,7 @@ actions:
   rate_its_extended:
     run: r:v2 analysis/rate_its_extended.R
     needs:
+      - generate_first_recorded_cases
       - generate_measures_extended_2017_2018
       - generate_measures_extended_2019_2020
       - generate_measures_extended_2021_2022

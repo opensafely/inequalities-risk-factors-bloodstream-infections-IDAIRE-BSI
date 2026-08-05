@@ -26,6 +26,7 @@ WINDOW_START <- as.Date("2017-06-01")
 WINDOW_END <- as.Date("2025-06-30")
 COVID_START <- as.Date("2020-03-01")
 COVID_END <- as.Date("2021-12-31")
+POST_COVID_START <- as.Date("2022-01-01")
 
 dir.create(dirname(OUTPUT_CSV), recursive = TRUE, showWarnings = FALSE)
 
@@ -608,21 +609,24 @@ monthly_standardised <- monthly_age %>%
 # SEGMENTED MORTALITY TREND MODELS
 # =====================================================================
 add_design <- function(data) {
-  month_order <- sort(unique(data$month_date))
   data %>%
     mutate(
-      time = match(month_date, month_order),
-      period = case_when(
-        month_date < COVID_START ~ "pre_covid",
-        month_date <= COVID_END ~ "during_covid",
-        TRUE ~ "post_covid"
-      ),
-      period = factor(
-        period,
-        levels = c("pre_covid", "during_covid", "post_covid")
-      ),
+      time = 12L * (lubridate::year(month_date) -
+        lubridate::year(WINDOW_START)) +
+        lubridate::month(month_date) - lubridate::month(WINDOW_START),
+      covid_time = 12L * (lubridate::year(COVID_START) -
+        lubridate::year(WINDOW_START)) +
+        lubridate::month(COVID_START) - lubridate::month(WINDOW_START),
+      post_covid_time = 12L * (lubridate::year(POST_COVID_START) -
+        lubridate::year(WINDOW_START)) +
+        lubridate::month(POST_COVID_START) - lubridate::month(WINDOW_START),
+      step_covid = as.integer(month_date >= COVID_START),
+      time_after_covid = pmax(0L, time - covid_time),
+      step_post_covid = as.integer(month_date >= POST_COVID_START),
+      time_after_post_covid = pmax(0L, time - post_covid_time),
       month = factor(lubridate::month(month_date), levels = 1:12),
-      time_c = time - max(time[period == "pre_covid"], na.rm = TRUE)
+      covid_time = NULL,
+      post_covid_time = NULL
     )
 }
 
@@ -630,22 +634,34 @@ fit_mortality_its <- function(data, cohort_name, resistance_name) {
   d <- data %>% add_design()
   model <- tryCatch(
     suppressWarnings(glm(
-      death30 ~ age + I(age^2) + sex + time_c + period +
-        time_c:period + month,
+      death30 ~ age + I(age^2) + sex + time + step_covid +
+        time_after_covid + step_post_covid + time_after_post_covid + month,
       family = quasibinomial,
       data = d
     )),
     error = function(e) NULL
   )
-  if (is.null(model) || !isTRUE(model$converged)) return(empty_result())
+  if (is.null(model) || !isTRUE(model$converged)) {
+    return(format_result(
+      record_type = "mortality_its",
+      cohort = cohort_name,
+      resistance_status = resistance_name,
+      model = "age_sex_adjusted_segmented_logistic",
+      variable = "not_estimable",
+      label = "Not estimable",
+      unit = "odds ratio",
+      status = "not_estimable",
+      note = "The segmented mortality model did not converge."
+    ))
+  }
 
   labels <- tribble(
     ~term, ~label,
-    "time_c", "Pre-COVID monthly slope",
-    "periodduring_covid", "Level change at March 2020",
-    "periodpost_covid", "Level change at January 2022",
-    "time_c:periodduring_covid", "Monthly slope change during COVID-19",
-    "time_c:periodpost_covid", "Monthly slope change after COVID-19"
+    "time", "Pre-COVID monthly slope",
+    "step_covid", "Level change at March 2020",
+    "time_after_covid", "Monthly slope change at March 2020",
+    "step_post_covid", "Level change at January 2022",
+    "time_after_post_covid", "Monthly slope change at January 2022"
   )
 
   tidy(model, conf.int = FALSE, exponentiate = FALSE) %>%
@@ -670,7 +686,10 @@ fit_mortality_its <- function(data, cohort_name, resistance_name) {
       percent = NA_real_,
       unit = "odds ratio",
       status = "estimated",
-      note = "Age, sex, and seasonality adjusted segmented logistic model."
+      note = paste(
+        "Age, sex, and seasonality adjusted segmented logistic model",
+        "with explicit boundaries."
+      )
     )
 }
 
@@ -696,16 +715,29 @@ fit_mortality_imd <- function(data) {
     add_design()
   model <- tryCatch(
     suppressWarnings(glm(
-      death30 ~ age + I(age^2) + sex + time_c + period +
-        imd_quintile + time_c:period + imd_quintile:period + month,
+      death30 ~ age + I(age^2) + sex + time + step_covid +
+        time_after_covid + step_post_covid + time_after_post_covid +
+        imd_quintile + imd_quintile:step_covid +
+        imd_quintile:step_post_covid + month,
       family = quasibinomial,
       data = d
     )),
     error = function(e) NULL
   )
   if (is.null(model) || !isTRUE(model$converged)) return(empty_result())
-  reduced <- update(model, . ~ . - imd_quintile:period)
-  joint_p <- anova(reduced, model, test = "F")$`Pr(>F)`[2]
+  no_covid_interaction <- update(
+    model, . ~ . - imd_quintile:step_covid
+  )
+  no_post_interaction <- update(
+    model, . ~ . - imd_quintile:step_post_covid
+  )
+  no_boundary_interactions <- update(
+    model,
+    . ~ . - imd_quintile:step_covid - imd_quintile:step_post_covid
+  )
+  p_covid <- anova(no_covid_interaction, model, test = "F")$`Pr(>F)`[2]
+  p_post <- anova(no_post_interaction, model, test = "F")$`Pr(>F)`[2]
+  p_all <- anova(no_boundary_interactions, model, test = "F")$`Pr(>F)`[2]
 
   bind_rows(
     tidy(model, conf.int = FALSE, exponentiate = FALSE) %>%
@@ -719,9 +751,13 @@ fit_mortality_imd <- function(data) {
         model = "age_sex_adjusted_segmented_logistic",
         variable = term,
         label = if_else(
-          str_detect(term, ":"),
-          "IMD by period interaction",
-          "IMD main effect in the pre-COVID period"
+          str_detect(term, "step_covid"),
+          "IMD by March 2020 level change",
+          if_else(
+            str_detect(term, "step_post_covid"),
+            "IMD by January 2022 level change",
+            "IMD main effect in the pre-COVID period"
+          )
         ),
         level = NA_character_,
         comparison = NA_character_,
@@ -734,18 +770,34 @@ fit_mortality_imd <- function(data) {
         percent = NA_real_,
         unit = "odds ratio",
         status = "estimated",
-        note = "Age, sex, and seasonality adjusted segmented logistic model."
+        note = paste(
+          "Age, sex, and seasonality adjusted segmented logistic model",
+          "with explicit boundaries."
+        )
       ),
-    format_result(
-      record_type = "mortality_imd_interaction",
-      cohort = "all",
-      imd_quintile = "Multiple",
-      model = "age_sex_adjusted_segmented_logistic",
-      variable = "imd_quintile:period",
-      label = "Joint IMD by period interaction",
-      p_value = joint_p,
-      unit = "odds ratio",
-      note = "Quasi-F comparison with the interaction removed."
+    pmap_dfr(
+      tribble(
+        ~variable, ~label, ~p_value,
+        "imd_quintile:step_covid",
+        "Joint IMD by March 2020 level change", p_covid,
+        "imd_quintile:step_post_covid",
+        "Joint IMD by January 2022 level change", p_post,
+        "imd_quintile:period_boundaries",
+        "Joint IMD by both period boundaries", p_all
+      ),
+      function(variable, label, p_value) {
+        format_result(
+          record_type = "mortality_imd_interaction",
+          cohort = "all",
+          imd_quintile = "Multiple",
+          model = "age_sex_adjusted_segmented_logistic",
+          variable = variable,
+          label = label,
+          p_value = p_value,
+          unit = "odds ratio",
+          note = "Quasi-F comparison with the specified interaction removed."
+        )
+      }
     )
   )
 }

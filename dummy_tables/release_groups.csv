@@ -1,47 +1,44 @@
-IDAIRE-BSI expanded analysis release request, 24 July 2026.
+IDAIRE-BSI corrected replacement release request, 5 August 2026.
 
 ================================================================
-SINGLE RELEASE GROUP, FIVE AGGREGATE CSV FILES
+SINGLE RELEASE GROUP, THREE AGGREGATE CSV FILES
 ================================================================
 
 FILES:
 output/release/baseline_full.csv
-output/release/risk_factor_or.csv
 output/release/rates_its.csv
 output/release/mortality.csv
-output/release/imd_gap_attenuation.csv
 
 CONTEXT:
-These five aggregate files support the revised IDAIRE-BSI manuscript and
+These three aggregate files support the revised IDAIRE-BSI manuscript and
 supplement. baseline_full.csv contains the complete matched case and control
 baseline layout for all resistance-coded BSI, community-acquired BSI, and
-hospital-acquired BSI. risk_factor_or.csv combines the prespecified fully
-adjusted matched models and the expanded crude matched risk-factor models for
-the same three cohorts. rates_its.csv contains directly age-standardised
-monthly rates and segmented time-series estimates for first recorded BSI in
-available hospital data and monthly unique-patient BSI, for all BSI and
-resistance-coded BSI, overall and by acquisition; IMD-specific estimates are
-included for the combined-acquisition analyses. mortality.csv contains
+hospital-acquired BSI, with sex, age groups, IMD unknown, the under-18 BMI
+category, region, rural or urban residence, and study period included.
+rates_its.csv contains directly age-standardised monthly rates and segmented
+time-series estimates for first recorded BSI in available hospital data, for
+all BSI and resistance-coded BSI, overall and by acquisition. IMD-specific
+estimates are included for the combined-acquisition analyses. Exact case
+numerators are aggregated before disclosure control, and the segmented model
+uses explicit March 2020 and January 2022 boundary terms. Monthly
+unique-patient burden is not included. mortality.csv contains
 30-day all-cause mortality summaries, resistance-coded versus
 non-resistance-coded comparisons, age-sex adjusted risk-factor associations,
-monthly mortality trends, and IMD-period interaction estimates.
-imd_gap_attenuation.csv contains nested model estimates, marginal and unique
-factor attenuation estimates, and exact domain-level Shapley allocation for
-the most-deprived versus least-deprived matched odds ratio.
+monthly mortality trends, and IMD-boundary interaction estimates using the
+same explicit March 2020 and January 2022 terms.
 
 CONTROLS:
 All files are aggregate outputs produced inside the OpenSAFELY secure
-environment. Counts are rounded to the nearest five. Cells based on
-pre-rounded counts from one to seven are suppressed, and percentages are
-calculated only from disclosure-controlled counts. Risk-factor estimates are
-suppressed when the relevant case or comparator cell is from one to seven.
-The age-specific ehrQL measure files, patient-level cohort extracts, matching
-outputs, model diagnostics, and term-level count files remain in the secure
-environment and are not requested for release. Each requested file contains
-fewer than 5000 rows in the validated dummy run.
+environment. Counts are rounded to the nearest five. Cells based on exact
+pre-rounded counts from one to seven are suppressed. The age-specific ehrQL
+measure files, patient-level cohort extracts, matching outputs, model
+diagnostics, and term-level count files remain in the secure environment and
+are not requested for release. Each requested file contains fewer than 5000
+rows in the validated dummy run.
 
 DO NOT REQUEST:
 output/measures_extended/*.csv
+output/first_recorded_cases.csv.gz
 output/dataset*.csv.gz
 output/full_factors/*.csv.gz
 output/matched/*

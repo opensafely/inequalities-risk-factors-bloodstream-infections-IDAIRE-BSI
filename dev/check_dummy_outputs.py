@@ -26,6 +26,18 @@ def read_csv(path: Path) -> list[dict[str, str]]:
 cases = read_csv(ROOT / "output/dataset.csv.gz")
 assert cases, "The case dataset is empty"
 
+first_recorded_cases = read_csv(
+    ROOT / "output/first_recorded_cases.csv.gz"
+)
+assert first_recorded_cases, "The first-recorded case dataset is empty"
+assert len(first_recorded_cases) < len(cases), (
+    "Dummy data must exercise the prior-BSI exclusion"
+)
+assert {
+    "index_date", "age", "sex", "imd_quintile",
+    "bsi_acquisition", "has_amr",
+}.issubset(first_recorded_cases[0])
+
 acquisition = Counter(row["bsi_acquisition"] for row in cases)
 assert set(acquisition) == {"CA", "HA"}
 assert min(acquisition.values()) > 100
@@ -73,7 +85,7 @@ for name in release_files:
 rate_rows = read_csv(ROOT / "output/release/rates_its.csv")
 expected_rate_groups = set(
     product(
-        ("first_recorded", "monthly_unique"),
+        ("first_recorded",),
         ("bsi", "resistance_coded_bsi"),
         ("all", "CA", "HA"),
     )
@@ -83,6 +95,10 @@ observed_rate_groups = {
     for row in rate_rows
 }
 assert expected_rate_groups.issubset(observed_rate_groups)
+assert not any(
+    row["event_definition"] == "monthly_unique"
+    for row in rate_rows
+), "Monthly unique-patient burden must not be released"
 for group in expected_rate_groups:
     monthly_group = [
         row
@@ -111,6 +127,14 @@ overall_model_groups = {
 assert expected_rate_groups.issubset(
     overall_model_groups
 ), "At least one overall ITS path was not exercised"
+assert {
+    "time", "step_covid", "time_after_covid",
+    "step_post_covid", "time_after_post_covid",
+} == {
+    row["term"]
+    for row in rate_rows
+    if row["record_type"] == "its_overall"
+}, "Incidence ITS must use explicit boundary terms"
 
 risk_rows = read_csv(ROOT / "output/release/risk_factor_or.csv")
 assert {"all", "CA", "HA"} == {row["cohort"] for row in risk_rows}
@@ -128,6 +152,28 @@ assert {
     "mortality_its",
     "mortality_imd_interaction",
 }.issubset({row["record_type"] for row in mortality_rows})
+assert set(product(
+    ("all", "CA", "HA"),
+    ("all", "resistance_coded", "no_resistance_code"),
+)) == {
+    (row["cohort"], row["resistance_status"])
+    for row in mortality_rows
+    if row["record_type"] == "mortality_its"
+}, "All nine mortality ITS paths must be represented"
+assert not {
+    "time_c", "periodduring_covid", "periodpost_covid",
+}.intersection({
+    row["variable"]
+    for row in mortality_rows
+    if row["record_type"] == "mortality_its"
+}), "Legacy mortality ITS terms remain"
+
+baseline_rows = read_csv(ROOT / "output/release/baseline_full.csv")
+assert {
+    "sex_display", "age_group", "region_baseline",
+    "rural_urban_baseline", "study_period", "imd_unknown",
+    "bmi_not_applicable_under18",
+}.issubset({row["variable"] for row in baseline_rows})
 
 attenuation_rows = read_csv(
     ROOT / "output/release/imd_gap_attenuation.csv"
