@@ -233,8 +233,22 @@ summarise_mortality <- function(data, cohort_name) {
       total = n(),
       .groups = "drop"
     ) %>%
-    mutate(sparse = deaths > 0 & deaths <= 7) %>%
-    pmap_dfr(function(resistance_status, deaths, total, sparse) {
+    mutate(
+      sparse = (deaths > 0 & deaths <= 7) |
+        (total > 0 & total <= 7),
+      released_numerator = sdc_n(deaths),
+      released_denominator = sdc_n(total),
+      released_percent = if_else(
+        sparse | is.na(released_numerator) |
+          is.na(released_denominator) | released_denominator == 0,
+        NA_real_,
+        round(100 * released_numerator / released_denominator, 1)
+      )
+    ) %>%
+    pmap_dfr(function(
+      resistance_status, deaths, total, sparse, released_numerator,
+      released_denominator, released_percent
+    ) {
       format_result(
         record_type = "mortality_summary",
         cohort = cohort_name,
@@ -244,9 +258,9 @@ summarise_mortality <- function(data, cohort_name) {
         label = "30-day all-cause mortality",
         level = "Death",
         comparison = NA_character_,
-        numerator = if_else(sparse, NA_real_, round5(deaths)),
-        denominator = round5(total),
-        percent = if_else(sparse, NA_real_, round(100 * deaths / total, 1)),
+        numerator = released_numerator,
+        denominator = released_denominator,
+        percent = released_percent,
         unit = "percent",
         status = if_else(sparse, "suppressed", "reported")
       )
@@ -571,7 +585,8 @@ monthly_standardised <- monthly_age %>%
     .groups = "drop"
   ) %>%
   mutate(
-    sparse = deaths_total > 0 & deaths_total <= 7,
+    sparse = (deaths_total > 0 & deaths_total <= 7) |
+      (case_total > 0 & case_total <= 7),
     ci_low = pmax(0, estimate - 1.96 * se),
     ci_high = pmin(100, estimate + 1.96 * se)
   ) %>%
@@ -589,17 +604,18 @@ monthly_standardised <- monthly_age %>%
       variable = "death_within_30_days",
       label = "30-day all-cause case-fatality",
       level = "Death",
-      estimate = if_else(sparse, NA_real_, round(estimate, 3)),
-      ci_low = if_else(sparse, NA_real_, round(ci_low, 3)),
-      ci_high = if_else(sparse, NA_real_, round(ci_high, 3)),
+      estimate = if_else(sparse, NA_real_, round(estimate, 1)),
+      ci_low = if_else(sparse, NA_real_, round(ci_low, 1)),
+      ci_high = if_else(sparse, NA_real_, round(ci_high, 1)),
       numerator = if_else(sparse, NA_real_, round5(deaths_total)),
-      denominator = round5(case_total),
-      percent = if_else(sparse, NA_real_, round(estimate, 3)),
-      unit = "percent",
+      denominator = if_else(sparse, NA_real_, round5(case_total)),
+      percent = NA_real_,
+      unit = "age-standardised percent",
       status = if_else(sparse, "suppressed", "reported"),
       note = paste(
-        "Directly standardised to the age distribution of the",
-        "full eligible BSI cohort."
+        "Direct age-standardised analytical estimate, rounded to one",
+        "decimal place. Displayed aggregate counts are SDC-controlled",
+        "and are not a crude percentage."
       )
     )
   })

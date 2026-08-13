@@ -241,7 +241,18 @@ count_one <- function(data, spec_row, group_value) {
       na.rm = TRUE
     )
   }
-  sparse <- count_exact > 0 & count_exact <= 7
+  sparse <- (count_exact > 0 & count_exact <= 7) |
+    (denominator_exact > 0 & denominator_exact <= 7)
+  released_n <- sdc_n(count_exact)
+  released_denominator <- sdc_n(denominator_exact)
+  released_percent <- if (
+    sparse || is.na(released_n) || is.na(released_denominator) ||
+      released_denominator == 0
+  ) {
+    NA_real_
+  } else {
+    round(100 * released_n / released_denominator, 1)
+  }
 
   spec_row %>%
     transmute(
@@ -252,13 +263,9 @@ count_one <- function(data, spec_row, group_value) {
       label,
       level,
       group = if_else(group_value == 1, "case", "control"),
-      n = if_else(sparse, NA_real_, round5(count_exact)),
-      denominator = round5(denominator_exact),
-      percent = if_else(
-        sparse | denominator_exact == 0,
-        NA_real_,
-        round(100 * count_exact / denominator_exact, 1)
-      ),
+      n = released_n,
+      denominator = released_denominator,
+      percent = released_percent,
       median = NA_real_,
       q1 = NA_real_,
       q3 = NA_real_,
@@ -284,8 +291,8 @@ summarise_cohort <- function(data, cohort_name) {
       label = "Age at index date",
       level = "Median (IQR)",
       group = if_else(group_value == 1L, "case", "control"),
-      n = round5(sum(!is.na(d$age))),
-      denominator = round5(nrow(d)),
+      n = sdc_n(sum(!is.na(d$age))),
+      denominator = sdc_n(nrow(d)),
       percent = NA_real_,
       median = median(d$age, na.rm = TRUE),
       q1 = unname(quantile(d$age, 0.25, na.rm = TRUE)),
