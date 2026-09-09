@@ -511,6 +511,52 @@ actions:
         # alongside the OR table risks reconstructive disclosure.
         step1b_term_counts:  output/tables/step1b_term_level_counts.csv
 
+  # Complete 70-factor within-BSI extension, with the COVID-excluded 69-factor
+  # sensitivity in each action. Existing selected-12/11 joint models above
+  # and below are retained. No new extraction or matching is required.
+  within_bsi_full_all:
+    run: r:v2 analysis/within_bsi_full_factors.R all
+    needs: [generate_dataset, generate_full_factors_cases]
+    outputs:
+      highly_sensitive:
+        estimates: output/within_bsi_full/all/estimates.csv
+        diagnostics: output/within_bsi_full/all/diagnostics.csv
+        support: output/within_bsi_full/all/support.csv
+        flow: output/within_bsi_full/all/flow.csv
+        count_atoms: output/within_bsi_full/all/count_atoms.csv
+        run_info: output/within_bsi_full/all/run_info.txt
+
+  within_bsi_full_CA:
+    run: r:v2 analysis/within_bsi_full_factors.R CA
+    needs: [generate_dataset, generate_full_factors_cases]
+    outputs:
+      highly_sensitive:
+        estimates: output/within_bsi_full/CA/estimates.csv
+        diagnostics: output/within_bsi_full/CA/diagnostics.csv
+        support: output/within_bsi_full/CA/support.csv
+        flow: output/within_bsi_full/CA/flow.csv
+        run_info: output/within_bsi_full/CA/run_info.txt
+
+  within_bsi_full_HA:
+    run: r:v2 analysis/within_bsi_full_factors.R HA
+    needs: [generate_dataset, generate_full_factors_cases]
+    outputs:
+      highly_sensitive:
+        estimates: output/within_bsi_full/HA/estimates.csv
+        diagnostics: output/within_bsi_full/HA/diagnostics.csv
+        support: output/within_bsi_full/HA/support.csv
+        flow: output/within_bsi_full/HA/flow.csv
+        run_info: output/within_bsi_full/HA/run_info.txt
+
+  within_bsi_full_release:
+    run: r:v2 analysis/within_bsi_full_release.R
+    needs: [within_bsi_full_all, within_bsi_full_CA, within_bsi_full_HA]
+    outputs:
+      moderately_sensitive:
+        complete_or: output/release/within_bsi_full_or.csv
+        cohort_n: output/release/within_bsi_full_cohort_n.csv
+        model_review: output/release/within_bsi_full_model_review.csv
+
   # Step 7c: within-BSI sensitivity, peri-COVID excluded. Same
   # unconditional design as step1b_within_bsi but drops BSI patients
   # with covid_6w == TRUE and removes covid_6w from the predictor set,

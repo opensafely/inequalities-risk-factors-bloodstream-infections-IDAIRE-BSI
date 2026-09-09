@@ -1,0 +1,98 @@
+section,display_order,variable,label,raw_level,level,reference
+Patient characteristics,1,imd_quintile,Index of Multiple Deprivation,5 (least deprived),"5, least deprived",TRUE
+Patient characteristics,2,imd_quintile,Index of Multiple Deprivation,4,4,FALSE
+Patient characteristics,3,imd_quintile,Index of Multiple Deprivation,3,3,FALSE
+Patient characteristics,4,imd_quintile,Index of Multiple Deprivation,2,2,FALSE
+Patient characteristics,5,imd_quintile,Index of Multiple Deprivation,1 (most deprived),"1, most deprived",FALSE
+Patient characteristics,6,imd_quintile,Index of Multiple Deprivation,unknown,Unknown,FALSE
+Patient characteristics,7,ethnicity6,Ethnicity,White,White,TRUE
+Patient characteristics,8,ethnicity6,Ethnicity,Mixed,Mixed,FALSE
+Patient characteristics,9,ethnicity6,Ethnicity,Asian or Asian British,South Asian,FALSE
+Patient characteristics,10,ethnicity6,Ethnicity,Black or Black British,Black,FALSE
+Patient characteristics,11,ethnicity6,Ethnicity,Chinese or Other Ethnic Groups,Other,FALSE
+Patient characteristics,12,ethnicity6,Ethnicity,Missing,Not stated,FALSE
+Patient characteristics,13,frailty,Frailty,none,None,TRUE
+Patient characteristics,14,frailty,Frailty,mild,Mild,FALSE
+Patient characteristics,15,frailty,Frailty,moderate,Moderate,FALSE
+Patient characteristics,16,frailty,Frailty,severe,Severe,FALSE
+Patient characteristics,17,bmi_category,Body-mass index,Normal,Normal,TRUE
+Patient characteristics,18,bmi_category,Body-mass index,Underweight,Underweight,FALSE
+Patient characteristics,19,bmi_category,Body-mass index,25 to <35,25 to <35 kg/m2,FALSE
+Patient characteristics,20,bmi_category,Body-mass index,35 to <40,35 to <40 kg/m2,FALSE
+Patient characteristics,21,bmi_category,Body-mass index,40 or more,40 kg/m2 or more,FALSE
+Patient characteristics,22,bmi_category,Body-mass index,Missing,Missing,FALSE
+Patient characteristics,23,smoking_status,Smoking,N,Never,TRUE
+Patient characteristics,24,smoking_status,Smoking,E,Former,FALSE
+Patient characteristics,25,smoking_status,Smoking,S,Current,FALSE
+Patient characteristics,26,smoking_status,Smoking,M,Missing,FALSE
+Patient characteristics,27,abx_prior_year_cat,Prior-year antibiotic prescriptions,0,0,TRUE
+Patient characteristics,28,abx_prior_year_cat,Prior-year antibiotic prescriptions,1,1,FALSE
+Patient characteristics,29,abx_prior_year_cat,Prior-year antibiotic prescriptions,2-3,2-3,FALSE
+Patient characteristics,30,abx_prior_year_cat,Prior-year antibiotic prescriptions,4+,4 or more,FALSE
+Patient characteristics,31,multimorbidity_band,Number of long-term conditions,0,0,TRUE
+Patient characteristics,32,multimorbidity_band,Number of long-term conditions,1,1,FALSE
+Patient characteristics,33,multimorbidity_band,Number of long-term conditions,2,2,FALSE
+Patient characteristics,34,multimorbidity_band,Number of long-term conditions,3+,3 or more,FALSE
+Patient characteristics,35,abx_6w,Antibiotics within 6 weeks,TRUE,Present,FALSE
+Patient characteristics,36,care_home,Care-home residence,TRUE,Present,FALSE
+Patient characteristics,37,covid_6w,Peri-index COVID-19,TRUE,Present,FALSE
+Clinical history,38,activity_limitation,Activity limitations,TRUE,Present,FALSE
+Clinical history,39,alcohol_problems,Alcohol problems,TRUE,Present,FALSE
+Clinical history,40,anaemia,Anaemia,TRUE,Present,FALSE
+Clinical history,41,anorexia_bulimia,Anorexia or bulimia,TRUE,Present,FALSE
+Clinical history,42,anxiety,Anxiety,TRUE,Present,FALSE
+Clinical history,43,arthritis,Arthritis,TRUE,Present,FALSE
+Clinical history,44,asthma,Asthma,TRUE,Present,FALSE
+Clinical history,45,atrial_fibrillation,Atrial fibrillation,TRUE,Present,FALSE
+Clinical history,46,autoimmune_disease_full,Autoimmune disease,TRUE,Present,FALSE
+Clinical history,47,cancer,Cancer,TRUE,Present,FALSE
+Clinical history,48,stroke_tia,Cerebrovascular disease,TRUE,Present,FALSE
+Clinical history,49,ckd35,Chronic kidney disease,TRUE,Present,FALSE
+Clinical history,50,cld,Chronic liver disease or viral hepatitis,TRUE,Present,FALSE
+Clinical history,51,chronic_sinusitis,Chronic sinusitis,TRUE,Present,FALSE
+Clinical history,52,connective_tissue_disorder,Connective tissue disorder,TRUE,Present,FALSE
+Clinical history,53,copd,COPD,TRUE,Present,FALSE
+Clinical history,54,dementia,Dementia,TRUE,Present,FALSE
+Clinical history,55,depression,Depression,TRUE,Present,FALSE
+Clinical history,56,diabetes,Diabetes,TRUE,Present,FALSE
+Clinical history,57,diverticular_disease,Diverticular disease,TRUE,Present,FALSE
+Clinical history,58,dizziness,Dizziness,TRUE,Present,FALSE
+Clinical history,59,dvt,Deep-vein thrombosis,TRUE,Present,FALSE
+Clinical history,60,dyspnoea,Dyspnoea,TRUE,Present,FALSE
+Clinical history,61,epilepsy,Epilepsy,TRUE,Present,FALSE
+Clinical history,62,falls,Falls,TRUE,Present,FALSE
+Clinical history,63,foot_problems,Foot problems,TRUE,Present,FALSE
+Clinical history,64,fragility_fracture,Fragility fracture,TRUE,Present,FALSE
+Clinical history,65,hearing_loss,Hearing impairment,TRUE,Present,FALSE
+Clinical history,66,heart_failure,Heart failure,TRUE,Present,FALSE
+Clinical history,67,heart_valve_disease,Heart valve disease,TRUE,Present,FALSE
+Clinical history,68,hemiplegia,Hemiplegia,TRUE,Present,FALSE
+Clinical history,69,hiv,HIV,TRUE,Present,FALSE
+Clinical history,70,housebound,Housebound,TRUE,Present,FALSE
+Clinical history,71,hyperlipidaemia,Hyperlipidaemia,TRUE,Present,FALSE
+Clinical history,72,hypertension,Hypertension,TRUE,Present,FALSE
+Clinical history,73,hypotension_syncope,Hypotension or syncope,TRUE,Present,FALSE
+Clinical history,74,immunosuppression_dx,Immunosuppression diagnosis,TRUE,Present,FALSE
+Clinical history,75,ibd,Inflammatory bowel disease,TRUE,Present,FALSE
+Clinical history,76,ibs,Irritable bowel syndrome,TRUE,Present,FALSE
+Clinical history,77,chd,Ischaemic heart disease,TRUE,Present,FALSE
+Clinical history,78,learning_disability,Learning disability,TRUE,Present,FALSE
+Clinical history,79,memory_cognitive_problems,Memory or cognitive problems,TRUE,Present,FALSE
+Clinical history,80,mobility_transfer_problems,Mobility or transfer problems,TRUE,Present,FALSE
+Clinical history,81,multiple_sclerosis,Multiple sclerosis,TRUE,Present,FALSE
+Clinical history,82,osteoporosis,Osteoporosis,TRUE,Present,FALSE
+Clinical history,83,pancreatitis,Pancreatitis,TRUE,Present,FALSE
+Clinical history,84,parkinsons,Parkinson disease,TRUE,Present,FALSE
+Clinical history,85,peptic_ulcer,Peptic ulcer disease,TRUE,Present,FALSE
+Clinical history,86,pad,Peripheral arterial disease,TRUE,Present,FALSE
+Clinical history,87,prostate_disorder,Prostate disorders,TRUE,Present,FALSE
+Clinical history,88,psoriasis_eczema,Psoriasis or eczema,TRUE,Present,FALSE
+Clinical history,89,ra_connective_tissue,Rheumatoid arthritis or connective tissue disorder,TRUE,Present,FALSE
+Clinical history,90,psychosis_bipolar,Schizophrenia or bipolar disorder,TRUE,Present,FALSE
+Clinical history,91,skin_ulcer,Skin ulcer,TRUE,Present,FALSE
+Clinical history,92,sleep_disturbance,Sleep disturbance,TRUE,Present,FALSE
+Clinical history,93,social_vulnerability,Social vulnerability,TRUE,Present,FALSE
+Clinical history,94,thyroid_disease_full,Thyroid disease,TRUE,Present,FALSE
+Clinical history,95,urinary_incontinence,Urinary incontinence,TRUE,Present,FALSE
+Clinical history,96,visual_impairment,Visual impairment,TRUE,Present,FALSE
+Clinical history,97,weight_loss_anorexia,Weight loss or anorexia,TRUE,Present,FALSE
