@@ -1,9 +1,13 @@
 # Complete-factor within-BSI analysis, 9 September 2026
 
-Status: implemented and tested with synthetic data. The 70-factor expansion has
-not yet run on real OpenSAFELY data. Real-data execution, disclosure review and
-manuscript integration remain outstanding. This is an implementation record,
-not completed-analysis wording for the manuscript.
+Status: the first server request (26789) failed in the three cohort actions and
+the release action could not start. Actual local OpenSAFELY workflow execution
+reproduced a nullable `care_home` field being rejected during preparation. The
+field now preserves missing values for model-specific exclusion. The corrected
+six-action local workflow completed successfully, including extraction and release.
+Server re-execution, disclosure review and manuscript integration remain
+outstanding. This is an implementation record, not completed-analysis wording
+for the manuscript.
 
 ## Question and study population
 
@@ -98,14 +102,20 @@ missing clinical-history flags fail validation rather than becoming disease
 absence. Adult BMI values must satisfy the existing extraction range of 10 to
 100 kg/m2.
 
+Care-home residence is a nullable patient characteristic because its definition
+combines a recorded event with an address-based flag. An unknown address flag
+without a positive care-home event remains missing. The separate care-home
+model excludes that missing value; the other separate-factor models retain the
+patient when their own required variables are observed. No absent clinical
+history or non-care-home status is inferred from a missing address field.
+
 Report ORs and two-sided 95% pointwise Wald confidence intervals. These are
 large-sample intervals, with their method recorded in every row. The earlier
 12-factor scripts use profile-likelihood intervals with a Wald fallback. Thus
 identical focal point estimates do not imply identical interval endpoints.
 Do not replace the existing joint-model intervals with the new separate-model
-intervals. Synthetic tests verify equivalence of all 24 selected-factor point
-estimates across the two separate-model adjustment specifications on identical
-data. Real-data denominators and overlap estimates still require reconciliation.
+intervals. The selected-factor point estimates and real-data denominators still
+require reconciliation against the existing separate-model output.
 
 Check outcome variation, reference availability, zero-outcome categorical cells,
 convergence, boundary warnings, full rank, finite estimates and finite intervals.
@@ -174,10 +184,30 @@ expanded ethnicity groups do not automatically become additional analyses.
 
 ## Execution and manuscript integration
 
-Sync the changed code to the canonical repository following the project's manual
-publication rule. Request `within_bsi_full_release` on the verified new commit;
-its three cohort dependencies run the expansion using the existing successful
-extracts. Do not force extraction or matching dependencies. Job request 26788
+Local validation means running the actual OpenSAFELY workflow, not standalone
+R test scripts. The local command is:
+
+```sh
+opensafely run --force-run-dependencies --timestamps --concurrency 2 within_bsi_full_release
+```
+
+This must finish `generate_dataset`, `generate_full_factors_cases`, all three
+cohort actions and `within_bsi_full_release` successfully. Preserve their
+`metadata/` logs and exit statuses. Local dummy-data success does not establish
+real-data server success. Also exercise generated copies of the supplied dummy tables through the same
+ehrQL definitions and R containers. The local preparation script removes
+artificial deterministic relationships between age, sex and resistance coding
+and includes nullable care-home flags. It retains the existing clinical-history
+and acquisition examples. The generated copies stay in the ignored metadata
+folder and are not research data. The commands are recorded in
+`dev/validate_within_bsi_full.sh`. No host-R test scripts are used.
+
+Billy authorised synchronisation and execution for this change. Publish the
+corrected code to the canonical repository and verify the new commit. Explicitly
+request `within_bsi_full_all`, `within_bsi_full_CA`, `within_bsi_full_HA` and
+`within_bsi_full_release` together so each failed action is retried. Reuse the
+existing successful extracts; do not force extraction or matching dependencies.
+Job request 26788
 refreshes the existing 12/11-factor analyses on commit
 `674e60f8d1defa68887b56577b8004f404e80901`; it does not contain this expansion.
 

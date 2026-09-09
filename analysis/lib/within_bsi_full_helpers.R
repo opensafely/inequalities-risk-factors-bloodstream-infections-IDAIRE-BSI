@@ -32,12 +32,15 @@ wb_history_sources <- function(spec) {
     "multiple_sclerosis", "thyroid_disease", "hypothyroidism") |> unique()
 }
 
-wb_boolean <- function(x, name) {
+wb_boolean <- function(x, name, allow_missing = FALSE) {
   a <- tolower(trimws(as.character(x)))
-  if (anyNA(a) || any(!a %in% c("true", "t", "1", "false", "f", "0"))) {
+  invalid <- !is.na(a) & !a %in% c("true", "t", "1", "false", "f", "0")
+  if ((!allow_missing && anyNA(a)) || any(invalid)) {
     stop("Missing or invalid Boolean values in ", name, "; absence is not imputed.")
   }
-  a %in% c("true", "t", "1")
+  value <- a %in% c("true", "t", "1")
+  value[is.na(a)] <- NA
+  value
 }
 
 wb_numeric <- function(x, name) {
@@ -96,7 +99,12 @@ wb_prepare <- function(base, extra, spec) {
     stop("Expected the current exhaustive CA/HA acquisition classification.")
   }
   d$has_amr_int <- as.integer(wb_boolean(d$has_amr, "has_amr"))
-  for (v in wb_history_sources(spec)) d[[v]] <- wb_boolean(d[[v]], v)
+  for (v in wb_history_sources(spec)) {
+    # care_home combines an event flag with a nullable address field. With no
+    # positive event and an unknown address flag, ehrQL correctly returns NULL.
+    # Preserve that missing value for model-specific complete-case handling.
+    d[[v]] <- wb_boolean(d[[v]], v, allow_missing = v == "care_home")
+  }
   d$autoimmune_disease_full <- d$autoimmune_disease | d$ra |
     d$connective_tissue_disorder | d$ibd | d$multiple_sclerosis
   d$ra_connective_tissue <- d$ra | d$connective_tissue_disorder
