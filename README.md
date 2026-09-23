@@ -1,6 +1,12 @@
-# inequalities-risk-factors-blood-stream-infections-IDAIRE-BSI
+# IDAIRE-BSI
 
-[View on OpenSAFELY](https://jobs.opensafely.org/repo/https%253A%252F%252Fgithub.com%252Fopensafely%252Finequalities-risk-factors-blood-stream-infections-IDAIRE-BSI)
+[View on OpenSAFELY](https://jobs.opensafely.org/repo/https%253A%252F%252Fgithub.com%252Fopensafely%252Finequalities-risk-factors-bloodstream-infections-IDAIRE-BSI/)
+
+## Study purpose
+
+This repository contains the analysis code and codelists for [OpenSAFELY Project 198](https://www.opensafely.org/project/198/), examining inequalities and patient factors associated with antibiotic-resistance-coded bloodstream infection in England before, during and after the COVID-19 pandemic. The study uses linked OpenSAFELY-TPP records from June 2017 to June 2025 and includes matched case-control analyses, comparisons within the bloodstream-infection cohort, temporal trends and 30-day mortality.
+
+The analysis workflow is defined in `project.yaml`. Research code is in `analysis/`, and codelists and their source metadata are in `codelists/`. Files in `dummy_tables/` are synthetic inputs for local workflow validation. They are not patient-level study records. The `output/` and `logs/` directories contain only tracked placeholder files; study results are managed through the OpenSAFELY output-release process.
 
 Details of the purpose and any published outputs from this project can be found at the link above.
 
