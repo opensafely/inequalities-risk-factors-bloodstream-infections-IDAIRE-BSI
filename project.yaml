@@ -710,3 +710,13 @@ actions:
     outputs:
       highly_sensitive:
         tables: output/codelist_comparison_20261006/aggregate/*.csv
+
+  review_codelist_comparison:
+    run: python:v2 python -m analysis.codelist_comparison_review
+         --input-dir output/codelist_comparison_20261006/aggregate
+         --output-dir output/codelist_comparison_20261006/review
+    needs: [summarise_codelist_comparison, test_codelist_comparison]
+    outputs:
+      moderately_sensitive:
+        tables: output/codelist_comparison_20261006/review/*.csv
+        readme: output/codelist_comparison_20261006/review/README.txt

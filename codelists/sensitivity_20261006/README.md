@@ -32,15 +32,18 @@ or incidence measures. Control outputs quantify changes to BSI exclusions among
 patients eligible at the established 2021-06-01 reference date; they are not the
 size of the entire control pool or the number of matched controls.
 
-Exact aggregate tables remain `highly_sensitive` within the TRE. They require
-disclosure control and output review before release. Code contributions overlap
+Exact aggregate tables remain `highly_sensitive` within the TRE. The separate
+`review_codelist_comparison` action prepares essential Level 4 comparison tables
+with rounding to 5 and suppression of 1--7 counts and small paired differences,
+including suppression of related values to prevent recovery by subtraction.
+Output-checker review is still required before release. Code contributions overlap
 and must not be added together. Admission-date ties are counted for review because
 the baseline selects by admission date without an explicit tie-breaker.
 
 Run the isolated pipeline locally with:
 
 ```sh
-opensafely run summarise_codelist_comparison
+opensafely run review_codelist_comparison
 ```
 
 The extraction also runs 16 synthetic assurance cases, including BSI and AMR in

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from analysis.codelist_comparison import summarise
+from analysis.codelist_comparison_review import REDACTED, review_annual, review_controls, review_overview
 
 
 def row(old=False, new=False, old_amr=False, new_amr=False, **values):
@@ -19,6 +20,28 @@ def row(old=False, new=False, old_amr=False, new_amr=False, **values):
 
 
 class ComparisonTest(unittest.TestCase):
+    def test_disclosure_control_small_difference_suppresses_complements(self):
+        rows=[{"metric":k,"old":"100","new":"120"} for k in
+              ("paper_cases","resistant_cases","deaths_30d","resistant_deaths_30d")]
+        rows.append({"metric":"HA_cases","old":"100","new":"104"})
+        self.assertTrue(all(r["old"]==REDACTED for r in review_overview(rows)))
+
+    def test_disclosure_control_percentages_use_rounded_counts(self):
+        rows=[{"metric":k,"old":str(a),"new":str(b)} for k,a,b in
+              (("paper_cases",103,203),("resistant_cases",13,23),
+               ("deaths_30d",23,43),("resistant_deaths_30d",8,18))]
+        result={r["metric"]:r for r in review_overview(rows)}
+        self.assertEqual(result["resistant_percent"]["old"],14.3)
+        self.assertEqual(result["resistant_cases"]["difference"],10)
+
+    def test_disclosure_control_annual_complement_and_control_net(self):
+        annual=review_annual([dict(definition="old",year="2020",cases="100",resistant="96")])
+        self.assertEqual(annual[0]["cases"],REDACTED)
+        controls=review_controls([dict(metric="newly_excluded",patients="102"),
+                                  dict(metric="no_longer_excluded",patients="18"),
+                                  dict(metric="change_in_available_controls",patients="-84")])
+        self.assertEqual({r["metric"]:r["patients"] for r in controls}["change_in_available_controls"],-80)
+
     def run_summary(self, rows):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
