@@ -685,3 +685,28 @@ actions:
       highly_sensitive:
         # SDC-rounded per-level case/control counts behind each OR row.
         univ_term_counts: output/tables/step1_univariate_term_counts.csv
+
+  # Isolated first-pass comparison. Existing actions, codelists and outputs are unchanged.
+  test_codelist_comparison:
+    run: python:v2 python -m analysis.test_codelist_comparison -v
+    outputs:
+      moderately_sensitive:
+        test_status: output/codelist_comparison_20261006/tests_passed.txt
+
+  generate_codelist_comparison:
+    run: ehrql:v1 generate-dataset analysis/codelist_comparison_dataset.py
+         --test-data-file analysis/codelist_comparison_assurance.py
+         --output output/codelist_comparison_20261006/paired.csv.gz
+    needs: [test_codelist_comparison]
+    outputs:
+      highly_sensitive:
+        dataset: output/codelist_comparison_20261006/paired.csv.gz
+
+  summarise_codelist_comparison:
+    run: python:v2 python analysis/codelist_comparison.py
+         --input output/codelist_comparison_20261006/paired.csv.gz
+         --output-dir output/codelist_comparison_20261006/aggregate
+    needs: [generate_codelist_comparison]
+    outputs:
+      highly_sensitive:
+        tables: output/codelist_comparison_20261006/aggregate/*.csv
